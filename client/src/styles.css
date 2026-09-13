@@ -1,0 +1,7 @@
+/* 1. Import Tailwind v4 core features */
+@import "tailwindcss";
+
+/* 2. Inject the PrimeUI bridging tool */
+@plugin "tailwindcss-primeui";
+
+@custom-variant dark (&:where(.my-app-dark, .my-app-dark *));
