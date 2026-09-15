@@ -2,3 +2,6 @@
 /BudgetPlanner.API/obj/*
 /BudgetPlanner.TEST/bin/*
 /BudgetPlanner.TEST/obj/*
+/BudgetPlanner.API/DB/*.db
+/BudgetPlanner.API/DB/*.db-shm
+/BudgetPlanner.API/DB/*.db-wal

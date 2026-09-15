@@ -11,7 +11,8 @@ namespace BudgetPlanner.API.Models.DTOs
         public double PrincipalPayment {get; set;}
         public double Total => InterestPayment + PrincipalPayment;
         public double LoanPrincipalAmount {get;set;}
-        public int Month {get;set;}
+        public int PaymentNumber {get;set;}
+        public DateTime PaymentDate {get;set;}
         
     }
 }

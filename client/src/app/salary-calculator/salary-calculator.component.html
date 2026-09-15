@@ -1,0 +1,192 @@
+<div class="grid grid-cols-12 gap-4 items-start">
+    <div class="col-span-12 md:col-span-3 flex flex-col gap-4">
+        <p-card>
+            <form class="flex flex-col gap-4" (submit)="onSubmit($event)">
+                <p-iftalabel>
+                    <p-select class="w-full" [formField]="salaryCalculatorForm.payFrequency"
+                        [options]="payFrequencyOptions" optionLabel="label" optionValue="value" />
+                    <label>Pay Frequency:</label>
+                </p-iftalabel>
+
+                <p-iftalabel>
+                    <p-inputnumber class="w-full" [formField]="salaryCalculatorForm.grossYearlyPay" prefix="$"
+                        [min]="0" />
+                    <label>Amount Earned Yearly:</label>
+                </p-iftalabel>
+
+                <p-iftalabel>
+                    <p-select class="w-full" [formField]="salaryCalculatorForm.state" [options]="stateOptions"
+                        optionLabel="label" optionValue="value" />
+                    <label>State:</label>
+                </p-iftalabel>
+
+                <p-inputgroup>
+                    <p-iftalabel>
+                        <p-inputnumber class="w-full" [formField]="salaryCalculatorForm.medicalPercent" [min]="0"
+                            [max]="100" [maxFractionDigits]="2" />
+                        <label>Medical:</label>
+                    </p-iftalabel>
+                    <p-inputgroup-addon>
+                        <svg data-p-icon="percentage"></svg>
+                    </p-inputgroup-addon>
+                </p-inputgroup>
+
+                <p-inputgroup>
+                    <p-iftalabel>
+                        <p-inputnumber class="w-full" [formField]="salaryCalculatorForm.retirementPercent" [min]="0"
+                            [max]="100" [maxFractionDigits]="2" />
+                        <label>401k:</label>
+                    </p-iftalabel>
+                    <p-inputgroup-addon>
+                        <svg data-p-icon="percentage"></svg>
+                    </p-inputgroup-addon>
+                </p-inputgroup>
+
+                <div class="flex items-center gap-2">
+                    <p-toggleswitch [formField]="salaryCalculatorForm.saveCalculation" inputId="save-salary-sw" />
+                    <label for="save-salary-sw">Save this calculation</label>
+                </div>
+
+                @if (salaryCalculatorParams().saveCalculation) {
+                <p-iftalabel>
+                    <input pInputText class="w-full" [formField]="salaryCalculatorForm.description" />
+                    <label>Description:</label>
+                </p-iftalabel>
+                }
+
+                <button pButton type="submit">Calculate Salary</button>
+            </form>
+        </p-card>
+        <p-card>
+            <p-table [value]="savedCalculations()">
+                <ng-template #header>
+                    <tr>
+                        <th>Description</th>
+                        <th>Saved On</th>
+                        <th style="width: 3rem"></th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-saved>
+                    <tr>
+                        <td>{{ saved.description }}</td>
+                        <td>{{ saved.createdAtUtc | date:'short' }}</td>
+                        <td>
+                            <button type="button" pButton [text]="true" [rounded]="true" [iconOnly]="true"
+                                (click)="useSavedCalculation(saved)">
+                                <svg data-p-icon="play"></svg>
+                            </button>
+                        </td>
+                    </tr>
+                </ng-template>
+                <ng-template #emptymessage>
+                    <tr>
+                        <td colspan="3">No saved calculations yet.</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        </p-card>
+    </div>
+    <div class="col-span-12 md:col-span-9 flex flex-col gap-4">
+        @if (salaryResult(); as result) {
+        <p-card header="Summary">
+            <p class="text-sm text-surface-500 mb-4">
+                These figures are your actual annual tax liability — computed from IRS tax brackets — spread evenly
+                across each pay period. This is a more accurate measure of what you will truly owe in taxes than a
+                paycheck withholding estimate (e.g. from ADP or your employer's payroll system), which only
+                approximates your liability and gets trued up as a refund or balance due when you file your return.
+            </p>
+            <p-table [value]="[
+                { category: 'Gross Pay', yearly: result.grossYearlyPay, perPeriod: result.grossPayPerPeriod },
+                { category: 'Medical Deduction', yearly: result.medicalDeductionAmount, perPeriod: result.medicalDeductionPerPeriod },
+                { category: '401k Deduction', yearly: result.retirementDeductionAmount, perPeriod: result.retirementDeductionPerPeriod },
+                { category: 'Federal Income Tax', yearly: result.federalIncomeTax, perPeriod: result.federalIncomeTaxPerPeriod },
+                { category: 'State Income Tax', yearly: result.stateIncomeTax, perPeriod: result.stateIncomeTaxPerPeriod },
+                { category: 'Social Security', yearly: result.socialSecurityTax, perPeriod: result.socialSecurityTaxPerPeriod },
+                { category: 'Medicare', yearly: result.medicareTax, perPeriod: result.medicareTaxPerPeriod },
+                { category: 'Total Tax', yearly: result.totalTax, perPeriod: result.totalTaxPerPeriod }
+            ]">
+                <ng-template #header>
+                    <tr>
+                        <th>Category</th>
+                        <th>Yearly</th>
+                        <th>Per {{ payFrequencyLabel(result.payFrequency) }} Paycheck</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-row>
+                    <tr>
+                        <td>{{ row.category }}</td>
+                        <td>{{ row.yearly | currency }}</td>
+                        <td>{{ row.perPeriod | currency }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #footer>
+                    <tr>
+                        <td class="font-bold">Net Pay</td>
+                        <td class="font-bold">{{ result.netYearlyPay | currency }}</td>
+                        <td class="font-bold">{{ result.netPayPerPeriod | currency }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        </p-card>
+
+        <p-card header="Federal Tax Breakdown">
+            @if (result.federalBracketBreakdown.length > 0) {
+            <p-table [value]="result.federalBracketBreakdown">
+                <ng-template #header>
+                    <tr>
+                        <th>Bracket</th>
+                        <th>Rate</th>
+                        <th>Taxable Amount</th>
+                        <th>Tax</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-bracket>
+                    <tr>
+                        <td>{{ bracket.minIncome | currency:'':'symbol':'1.0-0' }} -
+                            {{ bracket.maxIncome !== null ? (bracket.maxIncome | currency:'':'symbol':'1.0-0') : 'and up' }}
+                        </td>
+                        <td>{{ bracket.rate }}%</td>
+                        <td>{{ bracket.taxableAmountInBracket | currency }}</td>
+                        <td>{{ bracket.taxForBracket | currency }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+            } @else {
+            <p>No federal income tax applies (Puerto Rico wages are exempt from US federal income tax).</p>
+            }
+        </p-card>
+
+        <p-card header="State Tax Breakdown">
+            <p-table [value]="result.stateBracketBreakdown">
+                <ng-template #header>
+                    <tr>
+                        <th>Bracket</th>
+                        <th>Rate</th>
+                        <th>Taxable Amount</th>
+                        <th>Tax</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-bracket>
+                    <tr>
+                        <td>{{ bracket.minIncome | currency:'':'symbol':'1.0-0' }} -
+                            {{ bracket.maxIncome !== null ? (bracket.maxIncome | currency:'':'symbol':'1.0-0') : 'and up' }}
+                        </td>
+                        <td>{{ bracket.rate }}%</td>
+                        <td>{{ bracket.taxableAmountInBracket | currency }}</td>
+                        <td>{{ bracket.taxForBracket | currency }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #emptymessage>
+                    <tr>
+                        <td colspan="4">No state income tax applies.</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        </p-card>
+        } @else {
+        <p-card>
+            <p>Fill out the form and calculate to see a salary breakdown.</p>
+        </p-card>
+        }
+    </div>
+</div>

@@ -23,12 +23,19 @@ namespace BudgetPlanner.API.Controllers
             
         }
         [HttpGet("get-amortization-table")]
-        public ActionResult<IEnumerable<AmortizationResultsDto>> GetAmortizationTable([FromQuery]AmortizationTableParams amortizationTableParams)
+        public async Task<ActionResult<IEnumerable<AmortizationGroupedResultsDto>>> GetAmortizationTable([FromQuery]AmortizationTableParams amortizationTableParams)
         {
             Console.WriteLine(JsonConvert.SerializeObject(amortizationTableParams));
-            var results = _amortizationService.CalculateAmortizationTable(amortizationTableParams);
+            var results = await _amortizationService.CalculateAmortizationTable(amortizationTableParams);
             return Ok(results);
         }
-        
+
+        [HttpGet("history")]
+        public async Task<ActionResult<IEnumerable<AmortizationCalculationSummaryDto>>> GetHistory()
+        {
+            var results = await _amortizationService.GetCalculationHistory();
+            return Ok(results);
+        }
+
     }
 }

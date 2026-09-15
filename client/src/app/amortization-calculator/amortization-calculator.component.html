@@ -1,0 +1,148 @@
+<div class="grid grid-cols-12 gap-4 items-start">
+    <div class="col-span-3 flex flex-col gap-4">
+    <p-card>
+        <form class="flex flex-col gap-4" (submit)="onSubmit($event)">
+            <p-iftalabel>
+                <p-inputnumber class="w-full" [formField]="amortizationCalculatorForm.principalLoan" prefix="$"
+                    [min]="0" />
+                <label>Loan Amount:</label>
+            </p-iftalabel>
+
+            <p-inputgroup>
+
+
+                <p-iftalabel>
+                    <p-inputnumber class="w-full" [formField]="amortizationCalculatorForm.interestRate" [max]="100" [allowEmpty]="true"
+                        [maxFractionDigits]="3" />
+                    <label>Interest Rate:</label>
+                </p-iftalabel>
+
+                <p-inputgroup-addon>
+                    <svg data-p-icon="percentage"></svg>
+                </p-inputgroup-addon>
+            </p-inputgroup>
+
+
+            <p-iftalabel class="col-span-3">
+                <p-inputnumber class="w-full" [formField]="amortizationCalculatorForm.loanTerms" />
+                <label>Loan Terms</label>
+            </p-iftalabel>
+
+            <p-iftalabel class="col-span-3">
+                <p-datepicker class="w-full" [formField]="amortizationCalculatorForm.startingDate" view="month" dateFormat="mm/yy" />
+                <label>Starting Date:</label>
+
+            </p-iftalabel>
+
+            <div class="flex items-center gap-2">
+                <p-toggleswitch [formField]="amortizationCalculatorForm.saveAmortization" inputId="save-amortization-sw" />
+                <label for="save-amortization-sw">Save this amortization</label>
+            </div>
+
+            @if (amortizationCalculatorParams().saveAmortization) {
+            <p-iftalabel>
+                <input pInputText class="w-full" [formField]="amortizationCalculatorForm.description" />
+                <label>Description:</label>
+            </p-iftalabel>
+            }
+
+            <button pButton type="submit">Calculate Loan</button>
+        </form>
+    </p-card>
+    <p-card>
+        <p-table [value]="savedAmortizations()">
+            <ng-template #header>
+                <tr>
+                    <th>Description</th>
+                    <th>Saved On</th>
+                    <th style="width: 3rem"></th>
+                </tr>
+            </ng-template>
+            <ng-template #body let-saved>
+                <tr>
+                    <td>{{ saved.description }}</td>
+                    <td>{{ saved.createdAtUtc | date:'short' }}</td>
+                    <td>
+                        <button type="button" pButton [text]="true" [rounded]="true" [iconOnly]="true"
+                            (click)="useSavedAmortization(saved)">
+                            <svg data-p-icon="play"></svg>
+                        </button>
+                    </td>
+                </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+                <tr>
+                    <td colspan="3">No saved amortizations yet.</td>
+                </tr>
+            </ng-template>
+        </p-table>
+    </p-card>
+    </div>
+    <div class="col-span-9">
+        <p-card>
+            <p-table [value]="amortizationTableResults()" dataKey="year" [expandedRowKeys]="expandedRowKeys()"
+                (onRowExpand)="onRowExpand($event)" (onRowCollapse)="onRowCollapse($event)">
+                <ng-template #header>
+                    <tr>
+                        <th style="width: 3rem"></th>
+                        <th>Year</th>
+                        <th>Total Interest</th>
+                        <th>Total Principal</th>
+                        <th>Remaining Principal</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-amortization let-expanded="expanded">
+                    <tr>
+                        <td>
+                            <button type="button" pButton [text]="true" [rounded]="true" [iconOnly]="true"
+                                [pRowToggler]="amortization">
+                                @if (expanded) {
+                                <svg data-p-icon="chevron-down"></svg>
+                                } @else {
+                                <svg data-p-icon="chevron-right"></svg>
+                                }
+                            </button>
+                        </td>
+                        <td>{{ amortization.year }}</td>
+                        <td>{{ amortization.totalPaidInterest | currency }}</td>
+                        <td>{{ amortization.totalPaidPrincipal | currency }}</td>
+                        <td>{{ amortization.loanAmountAtEndOfYear | currency }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #expandedrow let-amortization>
+                    <tr>
+                        <td colspan="5">
+                            <p-table [value]="amortization.amortizationResultsDto">
+                                <ng-template #header>
+                    <tr>
+                        <th>Month</th>
+                        <th>Payment #</th>
+                        <th>Principal</th>
+                        <th>Interest</th>
+                        <th>Total Payment</th>
+                        <th>Remaining Principal</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-payment>
+                    <tr>
+                        <td>{{ payment.paymentDate | date:'MMMM' }}</td>
+                        <td>{{ payment.paymentNumber }}</td>
+                        <td>{{ payment.principalPayment | currency }}</td>
+                        <td>{{ payment.interestPayment | currency }}</td>
+                        <td>{{ payment.total | currency }}</td>
+                        <td>{{ payment.loanPrincipalAmount | currency }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+            </td>
+            </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+                <tr>
+                    <td colspan="5">No results yet. Calculate a loan to see the amortization table.</td>
+                </tr>
+            </ng-template>
+            </p-table>
+        </p-card>
+    </div>
+</div>
