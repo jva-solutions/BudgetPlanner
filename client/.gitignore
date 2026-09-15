@@ -11,6 +11,9 @@
 npm-debug.log
 yarn-error.log
 
+# Local HTTPS dev certificate (private key)
+/certs
+
 # IDEs and editors
 .idea/
 .project

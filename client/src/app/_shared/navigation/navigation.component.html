@@ -1,4 +1,4 @@
-@if(this.sidebarSettings()){
+<!-- @if(this.sidebarSettings()){
     <div class="flex flex-wrap items-start gap-4 mb-4">
     <div class="flex flex-col gap-1.5">
         <label pLabel>Variant</label>
@@ -136,4 +136,23 @@
         </p-sidebar-main>
         }
     </p-sidebar-layout>
-</div>
+</div> -->
+
+
+
+<mat-sidenav-container >
+    <mat-sidenav class="flex gap-3" mode="side" [opened]="layoutService.isSidenavOpen()">
+
+        <span class="text-md">Budget Calculator</span>
+    </mat-sidenav>
+    <mat-sidenav-content>
+        <mat-toolbar>
+            <button matIconButton (click)="layoutService.toggleSidenav()" class="example-icon" aria-label="Example icon-button with menu icon">
+                <mat-icon >menu</mat-icon>
+            </button>
+            <span class="text-lg text-center align-middle">Budget Calculator</span>
+        </mat-toolbar>
+        <ng-content></ng-content>
+
+    </mat-sidenav-content>
+</mat-sidenav-container>

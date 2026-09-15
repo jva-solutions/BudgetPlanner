@@ -20,12 +20,16 @@ import { MenuItem } from 'primeng/api';
 import { LayoutService } from '../../_core/_services/layout.service';
 import { Moon } from '@primeicons/angular/moon';
 import { Sun } from '@primeicons/angular/sun';
-
+import {MatToolbarModule} from '@angular/material/toolbar';
+import {MatIconModule} from '@angular/material/icon';
+import {MatButtonModule} from '@angular/material/button';
+import {MatSidenavModule} from '@angular/material/sidenav';
 @Component({
     standalone: true,
-    imports: [Briefcase,Wallet,Sun, Moon, MoneyBill, Calculator, Sidebar, ChevronDown, EllipsisV, SidebarModule, ButtonModule, SelectButtonModule, SelectModule, ReactiveFormsModule, AvatarModule, AvatarGroupModule, FormsModule, PIcon, ToggleSwitchModule, RouterLink, RouterLinkActive],
+    imports: [Briefcase,Wallet,Sun, Moon, MoneyBill, Calculator, Sidebar, ChevronDown, EllipsisV, SidebarModule, ButtonModule, SelectButtonModule, SelectModule, ReactiveFormsModule, AvatarModule, AvatarGroupModule, FormsModule, PIcon, ToggleSwitchModule, RouterLink, RouterLinkActive, MatToolbarModule, MatIconModule, MatButtonModule, MatSidenavModule],
     selector: 'app-navigation',
-    templateUrl: './navigation.component.html'
+    templateUrl: './navigation.component.html',
+    styleUrls: ['./navigation.component.css']
 })
 
 export class NavigationComponent implements OnInit {
