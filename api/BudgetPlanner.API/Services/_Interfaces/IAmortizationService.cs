@@ -9,6 +9,7 @@ namespace BudgetPlanner.API.Services._Interfaces
 {
     public interface IAmortizationService
     {
-        public IEnumerable<AmortizationResultsDto> CalculateAmortizationTable(AmortizationTableParams amortizationTableParams);
+        public Task<IEnumerable<AmortizationGroupedResultsDto>> CalculateAmortizationTable(AmortizationTableParams amortizationTableParams);
+        public Task<IEnumerable<AmortizationCalculationSummaryDto>> GetCalculationHistory();
     }
 }

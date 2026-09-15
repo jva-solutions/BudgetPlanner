@@ -32,7 +32,7 @@
 }
 
 <div class="border border-surface-200 dark:border-surface-700 rounded-lg overflow-hidden">
-    <p-sidebar-layout class=" relative!">
+    <p-sidebar-layout class="h-screen! relative!">
         @if (backdrop) {
         <p-sidebar-backdrop class="absolute!" />
         }
@@ -44,7 +44,7 @@
 
                 </button>
             </header>
-            <div class="flex-1 p-4 flex flex-col gap-4">
+            <div class="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-4">
                 <ng-content></ng-content>
             </div>
         </p-sidebar-main>
@@ -130,7 +130,7 @@
                     <svg data-p-icon="sidebar"></svg>
                 </button>
             </header>
-            <div class="flex-1 p-4 flex flex-col gap-4">
+            <div class="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-4">
                 <ng-content></ng-content>
             </div>
         </p-sidebar-main>

@@ -1,0 +1,30 @@
+<div class="grid grid-cols-12 gap-4 items-start">
+    @for (group of groupedBrackets(); track group.jurisdiction) {
+    <div class="col-span-12 md:col-span-6">
+        <p-card [header]="group.jurisdiction">
+            <p-table [value]="group.brackets">
+                <ng-template #header>
+                    <tr>
+                        <th>Min Income</th>
+                        <th>Max Income</th>
+                        <th>Rate</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-bracket>
+                    <tr>
+                        <td>{{ bracket.minIncome | currency:'':'symbol':'1.0-0' }}</td>
+                        <td>{{ bracket.maxIncome !== null ? (bracket.maxIncome | currency:'':'symbol':'1.0-0') : 'and up' }}</td>
+                        <td>{{ bracket.rate }}%</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        </p-card>
+    </div>
+    } @empty {
+    <div class="col-span-12">
+        <p-card>
+            No tax brackets configured yet.
+        </p-card>
+    </div>
+    }
+</div>

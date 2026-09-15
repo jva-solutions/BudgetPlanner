@@ -3,6 +3,7 @@ import { BudgetComponent } from './budget-calculator/budget.component';
 import { HomeComponent } from './home/home.component';
 import { AmortizationCalculatorComponent } from './amortization-calculator/amortization-calculator.component';
 import { TaxBracketsComponent } from './tax-brackets/tax-brackets.component';
+import { SalaryCalculatorComponent } from './salary-calculator/salary-calculator.component';
 
 export const routes: Routes = [
     {
@@ -24,6 +25,11 @@ export const routes: Routes = [
         path:'budget-calculator',
         title: 'Budget Calculator',
         component: BudgetComponent
+    },
+    {
+        path:'salary-calculator',
+        title: 'Salary Calculator',
+        component: SalaryCalculatorComponent
     }
 
 ];

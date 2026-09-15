@@ -14,6 +14,7 @@ import { EllipsisV } from '@primeicons/angular/ellipsis-v';
 import { Calculator } from '@primeicons/angular/calculator';
 import { MoneyBill } from '@primeicons/angular/money-bill';
 import { Briefcase } from '@primeicons/angular/briefcase';
+import { Wallet } from '@primeicons/angular/wallet';
 import { RouterLink, RouterLinkActive } from "@angular/router";
 import { MenuItem } from 'primeng/api';
 import { LayoutService } from '../../_core/_services/layout.service';
@@ -22,7 +23,7 @@ import { Sun } from '@primeicons/angular/sun';
 
 @Component({
     standalone: true,
-    imports: [Briefcase,Sun, Moon, MoneyBill, Calculator, Sidebar, ChevronDown, EllipsisV, SidebarModule, ButtonModule, SelectButtonModule, SelectModule, ReactiveFormsModule, AvatarModule, AvatarGroupModule, FormsModule, PIcon, ToggleSwitchModule, RouterLink, RouterLinkActive],
+    imports: [Briefcase,Wallet,Sun, Moon, MoneyBill, Calculator, Sidebar, ChevronDown, EllipsisV, SidebarModule, ButtonModule, SelectButtonModule, SelectModule, ReactiveFormsModule, AvatarModule, AvatarGroupModule, FormsModule, PIcon, ToggleSwitchModule, RouterLink, RouterLinkActive],
     selector: 'app-navigation',
     templateUrl: './navigation.component.html'
 })
@@ -62,6 +63,7 @@ export class NavigationComponent implements OnInit {
                 { icon: 'home', label: 'Home', routerLink: '/' },
                 { icon: 'calculator', label: 'Amortization Calculator', routerLink: '/amortization-calculator' },
                 { icon: 'money-bill', label: 'Budget Calculator', routerLink: '/budget-calculator' },
+                { icon: 'wallet', label: 'Salary Calculator', routerLink: '/salary-calculator' },
                 { icon: 'briefcase', label: 'Tax Brackets', routerLink: '/tax-brackets' }
             ]
         },

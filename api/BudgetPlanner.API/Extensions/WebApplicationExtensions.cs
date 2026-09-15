@@ -10,6 +10,11 @@ public static class WebApplicationExtensions
         {
             app.MapOpenApi();
         }
+        app.UseCors( _ =>
+        {
+            _.AllowAnyOrigin();
+        });
+
         
 
         app.MapScalarApiReference();
