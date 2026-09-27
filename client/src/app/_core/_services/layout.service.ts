@@ -7,7 +7,7 @@ export class LayoutService {
 
     constructor() {
         effect(() => {
-            document.documentElement.classList.toggle('my-app-dark', this.isDarkTheme());
+            document.documentElement.classList.toggle('dark-mode', this.isDarkTheme());
         });
     }
 

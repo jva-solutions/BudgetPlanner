@@ -11,6 +11,7 @@ namespace BudgetPlanner.API.Data
         public DbSet<AmortizationPayment> AmortizationPayments => Set<AmortizationPayment>();
         public DbSet<TaxBracket> TaxBrackets => Set<TaxBracket>();
         public DbSet<SalaryCalculation> SalaryCalculations => Set<SalaryCalculation>();
+        public DbSet<BudgetItem> BudgetItems => Set<BudgetItem>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -19,6 +20,18 @@ namespace BudgetPlanner.API.Data
                 .WithOne(p => p.AmortizationCalculation)
                 .HasForeignKey(p => p.AmortizationCalculationId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<SalaryCalculation>()
+                .HasMany(c => c.BudgetItems)
+                .WithOne(i => i.SalaryCalculation)
+                .HasForeignKey(i => i.SalaryCalculationId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // A C# property initializer is not a database default, so without this EF backfills
+            // existing rows with the CLR default (false) and silently drops them from every total.
+            modelBuilder.Entity<BudgetItem>()
+                .Property(i => i.IsIncluded)
+                .HasDefaultValue(true);
 
             modelBuilder.Entity<TaxBracket>().HasData(
                 // Federal 2025 Single filer brackets

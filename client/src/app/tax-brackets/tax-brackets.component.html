@@ -1,30 +1,42 @@
 <div class="grid grid-cols-12 gap-4 items-start">
     @for (group of groupedBrackets(); track group.jurisdiction) {
     <div class="col-span-12 md:col-span-6">
-        <p-card [header]="group.jurisdiction">
-            <p-table [value]="group.brackets">
-                <ng-template #header>
-                    <tr>
-                        <th>Min Income</th>
-                        <th>Max Income</th>
-                        <th>Rate</th>
-                    </tr>
-                </ng-template>
-                <ng-template #body let-bracket>
-                    <tr>
-                        <td>{{ bracket.minIncome | currency:'':'symbol':'1.0-0' }}</td>
-                        <td>{{ bracket.maxIncome !== null ? (bracket.maxIncome | currency:'':'symbol':'1.0-0') : 'and up' }}</td>
-                        <td>{{ bracket.rate }}%</td>
-                    </tr>
-                </ng-template>
-            </p-table>
-        </p-card>
+        <mat-card>
+            <mat-card-header>
+                <mat-card-title>{{ group.jurisdiction }}</mat-card-title>
+            </mat-card-header>
+            <mat-card-content>
+                <table mat-table [dataSource]="group.brackets" class="w-full">
+                    <ng-container matColumnDef="minIncome">
+                        <th mat-header-cell *matHeaderCellDef>Min Income</th>
+                        <td mat-cell *matCellDef="let bracket">
+                            {{ bracket.minIncome | currency:'':'symbol':'1.0-0' }}
+                        </td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="maxIncome">
+                        <th mat-header-cell *matHeaderCellDef>Max Income</th>
+                        <td mat-cell *matCellDef="let bracket">
+                            {{ bracket.maxIncome !== null ? (bracket.maxIncome | currency:'':'symbol':'1.0-0') : 'and up' }}
+                        </td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="rate">
+                        <th mat-header-cell *matHeaderCellDef>Rate</th>
+                        <td mat-cell *matCellDef="let bracket">{{ bracket.rate }}%</td>
+                    </ng-container>
+
+                    <tr mat-header-row *matHeaderRowDef="bracketColumns"></tr>
+                    <tr mat-row *matRowDef="let row; columns: bracketColumns"></tr>
+                </table>
+            </mat-card-content>
+        </mat-card>
     </div>
     } @empty {
     <div class="col-span-12">
-        <p-card>
-            No tax brackets configured yet.
-        </p-card>
+        <mat-card>
+            <mat-card-content>No tax brackets configured yet.</mat-card-content>
+        </mat-card>
     </div>
     }
 </div>

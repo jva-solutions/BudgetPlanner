@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal, WritableSignal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
-import { TableModule } from 'primeng/table';
-import { CardModule } from 'primeng/card';
+import { MatTableModule } from '@angular/material/table';
+import { MatCardModule } from '@angular/material/card';
 import { TaxBracketService } from '../_core/_services/taxBracket.service';
 import { TaxBracket } from '../_core/_models/ApiResponse/taxBracket';
 
@@ -19,7 +19,7 @@ const JURISDICTION_DISPLAY_NAMES: Record<string, string> = {
 
 @Component({
     standalone: true,
-    imports: [TableModule, CardModule, CurrencyPipe],
+    imports: [MatTableModule, MatCardModule, CurrencyPipe],
     selector: 'app-tax-brackets',
     templateUrl: 'tax-brackets.component.html'
 })
@@ -28,6 +28,8 @@ export class TaxBracketsComponent implements OnInit {
     taxBracketService = inject(TaxBracketService);
 
     groupedBrackets: WritableSignal<TaxBracketGroup[]> = signal([]);
+
+    bracketColumns = ['minIncome', 'maxIncome', 'rate'];
 
     constructor() { }
 

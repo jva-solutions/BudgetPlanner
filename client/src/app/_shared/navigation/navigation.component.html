@@ -1,158 +1,40 @@
-<!-- @if(this.sidebarSettings()){
-    <div class="flex flex-wrap items-start gap-4 mb-4">
-    <div class="flex flex-col gap-1.5">
-        <label pLabel>Variant</label>
-        <p-select [options]="variantOptions" [(ngModel)]="variant" optionLabel="label" optionValue="value"
-            placeholder="Variant" styleClass="w-40" />
-    </div>
-    <div class="flex flex-col gap-1.5">
-        <label pLabel>Collapsible</label>
-        <p-select [options]="collapsibleOptions" [(ngModel)]="collapsible" optionLabel="label" optionValue="value"
-            placeholder="Collapsible" styleClass="w-40" />
-    </div>
-    <div class="flex flex-col gap-1.5">
-        <label pLabel>Side</label>
-        <p-selectbutton [options]="sideOptions" [(ngModel)]="side" optionLabel="label" optionValue="value"
-            [allowEmpty]="false" />
-    </div>
-    <div class="flex flex-col gap-1.5">
-        <label pLabel for="overlay-sw">Overlay</label>
-        <p-toggleswitch inputId="overlay-sw" [(ngModel)]="overlay" />
-    </div>
-    <div class="flex flex-col gap-1.5">
-        <label pLabel for="hover-sw">Open on Hover</label>
-        <p-toggleswitch inputId="hover-sw" [(ngModel)]="openOnHover" />
-    </div>
-    <div class="flex flex-col gap-1.5">
-        <label pLabel for="backdrop-sw">Backdrop</label>
-        <p-toggleswitch inputId="backdrop-sw" [(ngModel)]="backdrop" />
-    </div>
-</div>
+<mat-sidenav-container class="h-dvh w-dvw">
+    <mat-sidenav class="flex gap-3" mode="side" fixedInViewport [(opened)]="layoutService.isSidenavOpen">
+        <span class="flex flex-col text-md text-center items-center">Budget Calculator</span>
+        <mat-nav-list>
+            @for (navGroup of navGroups; track navGroup.label) {
+            <div mat-subheader>{{navGroup.label}}</div>
+            @for (itemList of navGroup.items; track itemList.label) {
+            <mat-list-item [routerLink]="itemList.routerLink"  [routerLinkActiveOptions]="{exact: true}" routerLinkActive="active">
+                <mat-icon matListItemIcon>{{itemList.icon}}</mat-icon>
+                <div matListItemTitle>{{itemList.label}}</div>
+            </mat-list-item>
 
-}
+            }
 
-<div class="border border-surface-200 dark:border-surface-700 rounded-lg overflow-hidden">
-    <p-sidebar-layout class="h-screen! relative!">
-        @if (backdrop) {
-        <p-sidebar-backdrop class="absolute!" />
-        }
-        @if (side === 'right') {
-        <p-sidebar-main>
-            <header class="flex h-12 items-center gap-2 border-b border-surface-200 dark:border-surface-700 px-4">
-                <button pButton pSidebarTrigger target="variants-demo" severity="secondary" text size="small">
-                    <svg data-p-icon="sidebar"></svg>
+            }
 
-                </button>
-            </header>
-            <div class="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-4">
-                <ng-content></ng-content>
-            </div>
-        </p-sidebar-main>
-        }
-        <p-sidebar id="variants-demo" [variant]="variant" [collapsible]="collapsible" [side]="side" [overlay]="overlay"
-            [openOnHover]="openOnHover">
-            <p-sidebar-spacer />
-            <p-sidebar-aside>
-                <p-sidebar-panel>
-                    <p-sidebar-header>
-                        <p-sidebar-menu>
-                            <p-sidebar-menu-item>
-                                <button pSidebarMenuButton class="px-1!">
-                                    <div
-                                        class="flex size-6 shrink-0 items-center justify-center rounded-md bg-linear-to-br from-violet-500 to-indigo-600 text-white text-xs font-bold leading-none">
-                                        BC</div>
-                                    <span class="font-semibold text-sm">Budget Calculator</span>
-                                </button>
-                            </p-sidebar-menu-item>
-                        </p-sidebar-menu>
-                    </p-sidebar-header>
-                    <p-sidebar-content>
-                        @for (group of navGroups; track group.label) {
-                        <p-sidebar-group>
-                            <p-sidebar-group-label>{{ group.label }}</p-sidebar-group-label>
-                            <p-sidebar-group-content>
-                                <p-sidebar-menu>
-                                    @for (item of group.items; track item.label) {
-                                    <p-sidebar-menu-item [collapsible]="!!item.items">
-                                        <button pSidebarMenuButton rounded [routerLink]="item.routerLink" routerLinkActive #rla="routerLinkActive" [routerLinkActiveOptions]="{exact: true}" [isActive]="rla.isActive">
-                                            <svg [pIcon]="item.icon ?? ''"></svg>
-                                            <span>{{ item.label }}</span>
-                                            @if (item.items) {
-                                            <svg data-p-icon="chevron-down" class="ml-auto"></svg>
-                                            }
-                                        </button>
-                                        @if (item.badge) {
-                                        <p-sidebar-menu-badge>{{ item.badge }}</p-sidebar-menu-badge>
-                                        }
-                                        @if (item.items) {
-                                        <p-sidebar-menu-sub>
-                                            @for (sub of item.items; track sub.label) {
-                                            <p-sidebar-menu-sub-item>
-                                                <button pSidebarMenuSubButton >
-                                                    <span>{{ sub.label }}</span>
-                                                </button>
-                                            </p-sidebar-menu-sub-item>
-                                            }
-                                        </p-sidebar-menu-sub>
-                                        } @else if (!item.badge) {
-                                        <button pSidebarMenuAction showOnHover><svg
-                                                data-p-icon="ellipsis-v"></svg></button>
-                                        }
-                                    </p-sidebar-menu-item>
-                                    }
-                                </p-sidebar-menu>
-                            </p-sidebar-group-content>
-                        </p-sidebar-group>
-                        }
-                    </p-sidebar-content>
-                    <p-sidebar-footer>
-                        <p-sidebar-menu>
-                            <p-sidebar-menu-item>
-                                <button pSidebarMenuButton class="p-1!">
-                                    <p-avatar label="JD" shape="circle" class="size-6 shrink-0 text-xs" />
-                                    <span>John Doe</span>
-                                </button>
-                                <button  pSidebarMenuButton class="p-1!" (click)="this.layoutService.isDarkTheme.set(!this.layoutService.isDarkTheme())">
-                                    <svg [pIcon]="this.layoutService.isDarkTheme() ? 'moon' : 'sun'"></svg>
-                                    <span>Change Theme</span>
-                                </button>
-                            </p-sidebar-menu-item>
-                        </p-sidebar-menu>
-                    </p-sidebar-footer>
-                    <button pSidebarRail></button>
-                </p-sidebar-panel>
-            </p-sidebar-aside>
-        </p-sidebar>
-        @if (side === 'left') {
-        <p-sidebar-main>
-            <header class="flex h-12 items-center gap-2 border-b border-surface-200 dark:border-surface-700 px-4">
-                <button pButton pSidebarTrigger target="variants-demo" severity="secondary" text size="small">
-                    <svg data-p-icon="sidebar"></svg>
-                </button>
-            </header>
-            <div class="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-4">
-                <ng-content></ng-content>
-            </div>
-        </p-sidebar-main>
-        }
-    </p-sidebar-layout>
-</div> -->
+        </mat-nav-list>
+        <div class="absolute bottom-0 flex flex-col items-center" >
+                    <button matFab extended (click)="this.layoutService.toggleDarkTheme()">
+            <mat-icon>{{this.layoutService.isDarkTheme() ? 'dark_mode' : 'light_mode'}}</mat-icon>
+            Change Theme
+        </button>
+        </div>
 
-
-
-<mat-sidenav-container >
-    <mat-sidenav class="flex gap-3" mode="side" [opened]="layoutService.isSidenavOpen()">
-
-        <span class="text-md">Budget Calculator</span>
     </mat-sidenav>
-    <mat-sidenav-content>
-        <mat-toolbar>
-            <button matIconButton (click)="layoutService.toggleSidenav()" class="example-icon" aria-label="Example icon-button with menu icon">
-                <mat-icon >menu</mat-icon>
+    <mat-sidenav-content fullscreen>
+        <mat-toolbar class="flex gap-3 mb-2 mat-shadow-2">
+            <button matMiniFab (click)="layoutService.toggleSidenav()">
+                <mat-icon>menu</mat-icon>
             </button>
             <span class="text-lg text-center align-middle">Budget Calculator</span>
         </mat-toolbar>
-        <ng-content></ng-content>
+        <div class="flex flex-col m-4">
+            <ng-content></ng-content>
+        </div>
 
     </mat-sidenav-content>
+
+
 </mat-sidenav-container>
