@@ -24,4 +24,20 @@ export class SalaryCalculatorService {
     getHistory(): Observable<SalaryCalculationSummary[]> {
         return this.httpClient.get<SalaryCalculationSummary[]>(GET_HISTORY).pipe();
     }
+
+    updateDescription(id: number, description: string): Observable<SalaryCalculationSummary> {
+        return this.httpClient.patch<SalaryCalculationSummary>(`${BASE_URL}/${id}`, { description }).pipe();
+    }
+
+    /**
+     * Overwrites a saved entry with the figures for these inputs. The API recalculates the taxes
+     * itself, so what is stored always matches the inputs it is labelled with.
+     */
+    updateCalculation(id: number, salaryCalculatorParams: SalaryCalculatorParams): Observable<SalaryCalculationSummary> {
+        return this.httpClient.put<SalaryCalculationSummary>(`${BASE_URL}/${id}`, salaryCalculatorParams).pipe();
+    }
+
+    deleteCalculation(id: number): Observable<void> {
+        return this.httpClient.delete<void>(`${BASE_URL}/${id}`).pipe();
+    }
 }

@@ -1,6 +1,5 @@
 export interface SalaryCalculationSummary {
     id: number
-    payFrequency: string
     state: string
     grossYearlyPay: number
     medicalPercent: number
@@ -12,4 +11,5 @@ export interface SalaryCalculationSummary {
     netYearlyPay: number
     createdAtUtc: Date
     description: string | null
+    budgetItemCount: number
 }

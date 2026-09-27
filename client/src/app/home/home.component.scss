@@ -1,0 +1,19 @@
+@use '@angular/material' as mat;
+
+// The cards are clickable, so they lift on hover. Elevation and its timing both come from
+// Material's own elevation API rather than hand-written shadows.
+mat-card {
+    @include mat.elevation-transition();
+    // elevation-transition writes the whole `transition` shorthand for box-shadow only;
+    // extend the property list so the lift animates on the same duration and easing.
+    transition-property: box-shadow, transform;
+    align-items: middle;
+    
+}
+
+
+mat-card:hover {
+    @include mat.elevation(8);
+    transform: translateY(-4px);
+
+}

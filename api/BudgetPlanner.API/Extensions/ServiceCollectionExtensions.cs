@@ -24,6 +24,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAmortizationService, AmortizationService>();
         services.AddScoped<ITaxBracketService, TaxBracketService>();
         services.AddScoped<ISalaryCalculatorService, SalaryCalculatorService>();
+        services.AddScoped<IBudgetService, BudgetService>();
 
         return services;
     }

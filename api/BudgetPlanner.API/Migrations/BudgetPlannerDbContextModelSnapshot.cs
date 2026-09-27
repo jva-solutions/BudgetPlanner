@@ -77,6 +77,37 @@ namespace BudgetPlanner.API.Migrations
                     b.ToTable("AmortizationPayments");
                 });
 
+            modelBuilder.Entity("BudgetPlanner.API.Models.Entities.BudgetItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsIncluded")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
+
+                    b.Property<double>("MonthlyAmount")
+                        .HasColumnType("REAL");
+
+                    b.Property<int>("SalaryCalculationId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SalaryCalculationId");
+
+                    b.ToTable("BudgetItems");
+                });
+
             modelBuilder.Entity("BudgetPlanner.API.Models.Entities.SalaryCalculation", b =>
                 {
                     b.Property<int>("Id")
@@ -103,10 +134,6 @@ namespace BudgetPlanner.API.Migrations
 
                     b.Property<double>("NetYearlyPay")
                         .HasColumnType("REAL");
-
-                    b.Property<string>("PayFrequency")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
 
                     b.Property<double>("RetirementPercent")
                         .HasColumnType("REAL");
@@ -271,9 +298,25 @@ namespace BudgetPlanner.API.Migrations
                     b.Navigation("AmortizationCalculation");
                 });
 
+            modelBuilder.Entity("BudgetPlanner.API.Models.Entities.BudgetItem", b =>
+                {
+                    b.HasOne("BudgetPlanner.API.Models.Entities.SalaryCalculation", "SalaryCalculation")
+                        .WithMany("BudgetItems")
+                        .HasForeignKey("SalaryCalculationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SalaryCalculation");
+                });
+
             modelBuilder.Entity("BudgetPlanner.API.Models.Entities.AmortizationCalculation", b =>
                 {
                     b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("BudgetPlanner.API.Models.Entities.SalaryCalculation", b =>
+                {
+                    b.Navigation("BudgetItems");
                 });
 #pragma warning restore 612, 618
         }

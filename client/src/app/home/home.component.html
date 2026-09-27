@@ -1,6 +1,12 @@
-<div class="flex justify-center gap-3">
+<div class="flex flex-col items-center gap-3">
     @for (card of this.cards(); track card.title) {
-    <p-card class="max-w-sm w-full gap-3 cursor-pointer bg-surface-50 dark:bg-surface-800 transition-all duration-200 ease-out hover:-translate-y-1 hover:bg-surface-100 dark:hover:bg-surface-700 hover:shadow-lg" [header]="card.title" [subheader]="card.detail" [routerLink]="card.link">
-    </p-card>
+    <mat-card appearance="outlined" class="max-w-100 min-h-25 w-full cursor-pointer" [routerLink]="card.link">
+        <mat-card-header>
+            <mat-card-title>
+                <mat-icon>calculate</mat-icon>{{card.title}}</mat-card-title>
+            <mat-card-subtitle>{{card.detail}}</mat-card-subtitle>
+        </mat-card-header>
+    </mat-card>
     }
 </div>
+

@@ -10,9 +10,14 @@ public static class WebApplicationExtensions
         {
             app.MapOpenApi();
         }
+        // AllowAnyOrigin alone is enough for simple GETs, but a POST/DELETE carrying a JSON body
+        // triggers a preflight OPTIONS that also needs the method and the Content-Type header to
+        // be allowed - without these the browser blocks the request before it is ever sent.
         app.UseCors( _ =>
         {
-            _.AllowAnyOrigin();
+            _.AllowAnyOrigin()
+             .AllowAnyMethod()
+             .AllowAnyHeader();
         });
 
         

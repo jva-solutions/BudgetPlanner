@@ -31,5 +31,44 @@ namespace BudgetPlanner.API.Controllers
             var results = await _salaryCalculatorService.GetCalculationHistory();
             return Ok(results);
         }
+
+        [HttpPatch("{id}")]
+        public async Task<ActionResult<SalaryCalculationSummaryDto>> UpdateDescription(int id, [FromBody] SalaryCalculationDescriptionParams descriptionParams)
+        {
+            var result = await _salaryCalculatorService.UpdateDescription(id, descriptionParams);
+
+            if (result == null)
+            {
+                return NotFound();
+            }
+
+            return Ok(result);
+        }
+
+        [HttpPut("{id}")]
+        public async Task<ActionResult<SalaryCalculationSummaryDto>> UpdateCalculation(int id, [FromBody] SalaryCalculatorParams salaryCalculatorParams)
+        {
+            var result = await _salaryCalculatorService.UpdateCalculation(id, salaryCalculatorParams);
+
+            if (result == null)
+            {
+                return NotFound();
+            }
+
+            return Ok(result);
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteCalculation(int id)
+        {
+            bool deleted = await _salaryCalculatorService.DeleteCalculation(id);
+
+            if (!deleted)
+            {
+                return NotFound();
+            }
+
+            return NoContent();
+        }
     }
 }

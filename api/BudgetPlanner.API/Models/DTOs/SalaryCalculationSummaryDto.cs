@@ -5,7 +5,6 @@ namespace BudgetPlanner.API.Models.DTOs
     public class SalaryCalculationSummaryDto
     {
         public int Id {get;set;}
-        public string PayFrequency {get;set;} = string.Empty;
         public string State {get;set;} = string.Empty;
         public double GrossYearlyPay {get;set;}
         public double MedicalPercent {get;set;}
@@ -17,5 +16,7 @@ namespace BudgetPlanner.API.Models.DTOs
         public double NetYearlyPay {get;set;}
         public DateTime CreatedAtUtc {get;set;}
         public string? Description {get;set;}
+        // Surfaced so the client can warn how many budget items a delete would take with it.
+        public int BudgetItemCount {get;set;}
     }
 }
