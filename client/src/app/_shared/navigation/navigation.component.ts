@@ -1,35 +1,29 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { SidebarCollapsible, SidebarModule, SidebarSide, SidebarVariant } from 'primeng/sidebar';
-import { ButtonModule } from 'primeng/button';
-import { SelectButtonModule } from 'primeng/selectbutton';
-import { SelectModule } from 'primeng/select';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { AvatarModule } from 'primeng/avatar';
-import { AvatarGroupModule } from 'primeng/avatargroup';
-import { PIcon } from '@primeicons/angular/p-icon';
-import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { Sidebar } from '@primeicons/angular/sidebar';
-import { ChevronDown } from '@primeicons/angular/chevron-down';
-import { EllipsisV } from '@primeicons/angular/ellipsis-v';
-import { Calculator } from '@primeicons/angular/calculator';
-import { MoneyBill } from '@primeicons/angular/money-bill';
-import { Briefcase } from '@primeicons/angular/briefcase';
-import { Wallet } from '@primeicons/angular/wallet';
+import { Component, inject, OnInit } from '@angular/core';
 import { RouterLink, RouterLinkActive } from "@angular/router";
-import { MenuItem } from 'primeng/api';
 import { LayoutService } from '../../_core/_services/layout.service';
-import { Moon } from '@primeicons/angular/moon';
-import { Sun } from '@primeicons/angular/sun';
-import {MatToolbarModule} from '@angular/material/toolbar';
-import {MatIconModule} from '@angular/material/icon';
-import {MatButtonModule} from '@angular/material/button';
-import {MatSidenavModule} from '@angular/material/sidenav';
+import { MatToolbarModule } from '@angular/material/toolbar';
+import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
+import { MatSidenavModule } from '@angular/material/sidenav';
+import { MatListModule } from '@angular/material/list';
+
+interface NavItem {
+    icon: string;
+    label: string;
+    routerLink: string;
+}
+
+interface NavGroup {
+    label: string;
+    items: NavItem[];
+}
+
 @Component({
     standalone: true,
-    imports: [Briefcase,Wallet,Sun, Moon, MoneyBill, Calculator, Sidebar, ChevronDown, EllipsisV, SidebarModule, ButtonModule, SelectButtonModule, SelectModule, ReactiveFormsModule, AvatarModule, AvatarGroupModule, FormsModule, PIcon, ToggleSwitchModule, RouterLink, RouterLinkActive, MatToolbarModule, MatIconModule, MatButtonModule, MatSidenavModule],
+    imports: [RouterLink, RouterLinkActive, MatToolbarModule, MatIconModule, MatButtonModule, MatSidenavModule, MatListModule],
     selector: 'app-navigation',
     templateUrl: './navigation.component.html',
-    styleUrls: ['./navigation.component.css']
+    styleUrls: ['./navigation.component.scss']
 })
 
 export class NavigationComponent implements OnInit {
@@ -38,37 +32,15 @@ export class NavigationComponent implements OnInit {
 
     ngOnInit() { }
 
-    sidebarSettings = signal(false);
-
-    variant: SidebarVariant = 'sidebar';
-    collapsible: SidebarCollapsible = 'icon';
-    side: SidebarSide = 'left';
-    overlay: boolean = false;
-    openOnHover: boolean = false;
-    backdrop: boolean = false;
-    variantOptions = [
-        { label: 'Sidebar', value: 'sidebar' },
-        { label: 'Floating', value: 'floating' },
-        { label: 'Inset', value: 'inset' }
-    ];
-    collapsibleOptions = [
-        { label: 'Icon', value: 'icon' },
-        { label: 'Offcanvas', value: 'offcanvas' },
-        { label: 'None', value: 'none' }
-    ];
-    sideOptions = [
-        { label: 'Left', value: 'left' },
-        { label: 'Right', value: 'right' }
-    ];
-    navGroups: MenuItem[] = [
+    navGroups: NavGroup[] = [
         {
             label: 'Navigation',
             items: [
                 { icon: 'home', label: 'Home', routerLink: '/' },
-                { icon: 'calculator', label: 'Amortization Calculator', routerLink: '/amortization-calculator' },
-                { icon: 'money-bill', label: 'Budget Calculator', routerLink: '/budget-calculator' },
-                { icon: 'wallet', label: 'Salary Calculator', routerLink: '/salary-calculator' },
-                { icon: 'briefcase', label: 'Tax Brackets', routerLink: '/tax-brackets' }
+                { icon: 'calculate', label: 'Amortization Calculator', routerLink: '/amortization-calculator' },
+                { icon: 'payments', label: 'Budget Calculator', routerLink: '/budget-calculator' },
+                { icon: 'account_balance_wallet', label: 'Salary Calculator', routerLink: '/salary-calculator' },
+                { icon: 'business_center', label: 'Tax Brackets', routerLink: '/tax-brackets' }
             ]
         },
     ];

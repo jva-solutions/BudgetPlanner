@@ -1,10 +1,15 @@
 /* 1. Import Tailwind v4 core features */
 @import "tailwindcss";
 
-/* 2. Inject the PrimeUI bridging tool */
-@plugin "tailwindcss-primeui";
+/* 2. Dark mode keys off the `dark-mode` class that LayoutService toggles on <html>. */
+@custom-variant dark (&:where(.dark-mode, .dark-mode *));
 
-@custom-variant dark (&:where(.my-app-dark, .my-app-dark *));
-
-
-
+/* 3. Expose Angular Material's system colors as Tailwind utilities.
+      These follow the active Material theme, so `bg-surface-variant` or
+      `text-on-surface-variant` recolor themselves in light and dark mode. */
+@theme {
+    --color-surface: var(--mat-sys-surface);
+    --color-surface-variant: var(--mat-sys-surface-container);
+    --color-on-surface: var(--mat-sys-on-surface);
+    --color-on-surface-variant: var(--mat-sys-on-surface-variant);
+}

@@ -32,6 +32,90 @@ namespace BudgetPlanner.API.Services
 
         public async Task<SalaryCalculationResultDto> CalculateSalary(SalaryCalculatorParams salaryCalculatorParams)
         {
+            SalaryCalculationResultDto result = await ComputeResult(salaryCalculatorParams);
+
+            if (salaryCalculatorParams.SaveCalculation)
+            {
+                SalaryCalculation calculation = new SalaryCalculation
+                {
+                    CreatedAtUtc = DateTime.UtcNow,
+                    Description = salaryCalculatorParams.Description
+                };
+
+                ApplyTo(calculation, salaryCalculatorParams, result);
+
+                _context.SalaryCalculations.Add(calculation);
+                await _context.SaveChangesAsync();
+            }
+
+            return result;
+        }
+
+        public async Task<SalaryCalculationSummaryDto?> UpdateDescription(int id, SalaryCalculationDescriptionParams descriptionParams)
+        {
+            SalaryCalculation? calculation = await FindWithItemCount(id);
+
+            if (calculation == null)
+            {
+                return null;
+            }
+
+            calculation.Description = descriptionParams.Description;
+            await _context.SaveChangesAsync();
+
+            return ToDto(calculation);
+        }
+
+        /// <summary>
+        /// Overwrites a saved entry with a freshly calculated set of figures. The taxes are
+        /// recomputed here rather than accepted from the caller, so a saved row can never drift
+        /// from the inputs it claims to be based on. Id, CreatedAtUtc, Description and the attached
+        /// budget items all survive - this is an update of the numbers, not a replacement of the row.
+        /// </summary>
+        public async Task<SalaryCalculationSummaryDto?> UpdateCalculation(int id, SalaryCalculatorParams salaryCalculatorParams)
+        {
+            SalaryCalculation? calculation = await FindWithItemCount(id);
+
+            if (calculation == null)
+            {
+                return null;
+            }
+
+            SalaryCalculationResultDto result = await ComputeResult(salaryCalculatorParams);
+
+            ApplyTo(calculation, salaryCalculatorParams, result);
+            await _context.SaveChangesAsync();
+
+            return ToDto(calculation);
+        }
+
+        public async Task<bool> DeleteCalculation(int id)
+        {
+            SalaryCalculation? calculation = await _context.SalaryCalculations
+                .FirstOrDefaultAsync(c => c.Id == id);
+
+            if (calculation == null)
+            {
+                return false;
+            }
+
+            // Attached budget items go with it - the cascade is configured on the relationship.
+            _context.SalaryCalculations.Remove(calculation);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+        /// <summary>
+        /// Loads the entity with its items included, so <see cref="ToDto"/> can report an accurate
+        /// BudgetItemCount without a second round trip.
+        /// </summary>
+        private Task<SalaryCalculation?> FindWithItemCount(int id) => _context.SalaryCalculations
+            .Include(c => c.BudgetItems)
+            .FirstOrDefaultAsync(c => c.Id == id);
+
+        private async Task<SalaryCalculationResultDto> ComputeResult(SalaryCalculatorParams salaryCalculatorParams)
+        {
             double medicalDeductionAmount = salaryCalculatorParams.GrossYearlyPay * (salaryCalculatorParams.MedicalPercent / 100d);
             double retirementDeductionAmount = salaryCalculatorParams.GrossYearlyPay * (salaryCalculatorParams.RetirementPercent / 100d);
             double taxableAfterPretaxDeductions = salaryCalculatorParams.GrossYearlyPay - medicalDeductionAmount - retirementDeductionAmount;
@@ -74,7 +158,7 @@ namespace BudgetPlanner.API.Services
                 - medicalDeductionAmount
                 - retirementDeductionAmount;
 
-            double periodsPerYear = PeriodsPerYear(salaryCalculatorParams.PayFrequency);
+            double periodsPerYear = PayFrequencies.PeriodsPerYear(salaryCalculatorParams.PayFrequency);
 
             SalaryCalculationResultDto result = new SalaryCalculationResultDto
             {
@@ -101,28 +185,6 @@ namespace BudgetPlanner.API.Services
                 StateBracketBreakdown = stateBracketBreakdown
             };
 
-            if (salaryCalculatorParams.SaveCalculation)
-            {
-                SalaryCalculation calculation = new SalaryCalculation
-                {
-                    PayFrequency = salaryCalculatorParams.PayFrequency,
-                    State = salaryCalculatorParams.State,
-                    GrossYearlyPay = salaryCalculatorParams.GrossYearlyPay,
-                    MedicalPercent = salaryCalculatorParams.MedicalPercent,
-                    RetirementPercent = salaryCalculatorParams.RetirementPercent,
-                    FederalIncomeTax = federalIncomeTax,
-                    StateIncomeTax = stateIncomeTax,
-                    SocialSecurityTax = socialSecurityTax,
-                    MedicareTax = medicareTax,
-                    NetYearlyPay = netYearlyPay,
-                    CreatedAtUtc = DateTime.UtcNow,
-                    Description = salaryCalculatorParams.Description
-                };
-
-                _context.SalaryCalculations.Add(calculation);
-                await _context.SaveChangesAsync();
-            }
-
             return result;
         }
 
@@ -133,7 +195,6 @@ namespace BudgetPlanner.API.Services
                 .Select(c => new SalaryCalculationSummaryDto
                 {
                     Id = c.Id,
-                    PayFrequency = c.PayFrequency,
                     State = c.State,
                     GrossYearlyPay = c.GrossYearlyPay,
                     MedicalPercent = c.MedicalPercent,
@@ -144,10 +205,46 @@ namespace BudgetPlanner.API.Services
                     MedicareTax = c.MedicareTax,
                     NetYearlyPay = c.NetYearlyPay,
                     CreatedAtUtc = c.CreatedAtUtc,
-                    Description = c.Description
+                    Description = c.Description,
+                    BudgetItemCount = c.BudgetItems.Count
                 })
                 .ToListAsync();
         }
+
+        /// <summary>
+        /// Copies inputs and computed figures onto an entity. CreatedAtUtc and Description are
+        /// deliberately left alone: the insert path sets them once, and the update path must not
+        /// reset a row's save date or wipe a name the user chose separately.
+        /// </summary>
+        private static void ApplyTo(SalaryCalculation calculation, SalaryCalculatorParams salaryCalculatorParams, SalaryCalculationResultDto result)
+        {
+            calculation.State = salaryCalculatorParams.State;
+            calculation.GrossYearlyPay = salaryCalculatorParams.GrossYearlyPay;
+            calculation.MedicalPercent = salaryCalculatorParams.MedicalPercent;
+            calculation.RetirementPercent = salaryCalculatorParams.RetirementPercent;
+            calculation.FederalIncomeTax = result.FederalIncomeTax;
+            calculation.StateIncomeTax = result.StateIncomeTax;
+            calculation.SocialSecurityTax = result.SocialSecurityTax;
+            calculation.MedicareTax = result.MedicareTax;
+            calculation.NetYearlyPay = result.NetYearlyPay;
+        }
+
+        private static SalaryCalculationSummaryDto ToDto(SalaryCalculation c) => new SalaryCalculationSummaryDto
+        {
+            Id = c.Id,
+            State = c.State,
+            GrossYearlyPay = c.GrossYearlyPay,
+            MedicalPercent = c.MedicalPercent,
+            RetirementPercent = c.RetirementPercent,
+            FederalIncomeTax = c.FederalIncomeTax,
+            StateIncomeTax = c.StateIncomeTax,
+            SocialSecurityTax = c.SocialSecurityTax,
+            MedicareTax = c.MedicareTax,
+            NetYearlyPay = c.NetYearlyPay,
+            CreatedAtUtc = c.CreatedAtUtc,
+            Description = c.Description,
+            BudgetItemCount = c.BudgetItems.Count
+        };
 
         private static (double totalTax, List<TaxBracketBreakdownDto> breakdown) CalculateProgressiveTax(IEnumerable<TaxBracket> brackets, double taxableIncome)
         {
@@ -185,15 +282,5 @@ namespace BudgetPlanner.API.Services
 
             return (totalTax, breakdown);
         }
-
-        private static double PeriodsPerYear(string payFrequency) => payFrequency switch
-        {
-            "Weekly" => 52,
-            "BiWeekly" => 26,
-            "SemiMonthly" => 24,
-            "Monthly" => 12,
-            "Annually" => 1,
-            _ => 1
-        };
     }
 }

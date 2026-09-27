@@ -9,5 +9,8 @@ namespace BudgetPlanner.API.Services._Interfaces
     {
         public Task<SalaryCalculationResultDto> CalculateSalary(SalaryCalculatorParams salaryCalculatorParams);
         public Task<IEnumerable<SalaryCalculationSummaryDto>> GetCalculationHistory();
+        public Task<SalaryCalculationSummaryDto?> UpdateDescription(int id, SalaryCalculationDescriptionParams descriptionParams);
+        public Task<SalaryCalculationSummaryDto?> UpdateCalculation(int id, SalaryCalculatorParams salaryCalculatorParams);
+        public Task<bool> DeleteCalculation(int id);
     }
 }
