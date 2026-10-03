@@ -18,7 +18,10 @@ public static class ServiceCollectionExtensions
         });
 
         services.AddDbContext<BudgetPlannerDbContext>(options =>
-            options.UseSqlite(configuration.GetConnectionString("BudgetPlannerDb")));
+        {
+            var connectionString = configuration.GetConnectionString("BudgetPlannerDb");
+            options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
+        });
 
         services.AddScoped<IWeatherForecastService, WeatherForecastService>();
         services.AddScoped<IAmortizationService, AmortizationService>();
