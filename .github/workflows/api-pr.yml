@@ -1,0 +1,48 @@
+# Validates API changes on pull requests: build, test, and confirm the Docker image builds.
+name: API - Pull Request
+
+on:
+    pull_request:
+        branches: [main]
+        paths:
+            - "api/**"
+            - "docker/dockerfile.api"
+            - "docker-compose.yml"
+            - "dotnet-tools.json"
+            - ".github/workflows/api-pr.yml"
+
+concurrency:
+    group: api-pr-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
+
+jobs:
+    build-and-test:
+        # PRs run on GitHub-hosted runners so untrusted code never touches the self-hosted server
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v6
+
+            - name: Setup .NET
+              uses: actions/setup-dotnet@v5
+              with:
+                  dotnet-version: 10.0.x
+
+            - name: Restore
+              run: dotnet restore api/BudgetPlanner.API/BudgetPlanner.API.csproj
+
+            - name: Build
+              run: dotnet build api/BudgetPlanner.API/BudgetPlanner.API.csproj --no-restore -c Release
+
+            - name: Test
+              run: |
+                  shopt -s nullglob
+                  projects=(api/BudgetPlanner.TEST/*.csproj)
+                  if [ ${#projects[@]} -eq 0 ]; then
+                      echo "No test project found in api/BudgetPlanner.TEST, skipping."
+                      exit 0
+                  fi
+                  dotnet test "${projects[0]}" -c Release
+
+            - name: Build Docker image
+              run: docker build -f docker/dockerfile.api -t budgetplanner-api:pr .

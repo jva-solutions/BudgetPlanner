@@ -1,0 +1,55 @@
+# Builds the Angular client on pushes to main and deploys its container to the self-hosted server.
+name: Client - Build and Deploy
+
+on:
+    push:
+        branches: [main]
+        paths:
+            - "client/**"
+            - "docker/dockerfile.client"
+            - "docker/nginx.conf"
+            - ".github/workflows/client.yml"
+    workflow_dispatch:
+
+defaults:
+    run:
+        working-directory: client
+
+jobs:
+    build-and-test:
+        runs-on: jva-server-runner
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v6
+
+            - name: Setup Bun
+              uses: oven-sh/setup-bun@v2
+
+            - name: Install dependencies
+              run: bun install --frozen-lockfile
+
+            # - name: Test
+            #   run: bun run test -- --watch=false
+
+            - name: Build
+              run: bun run build
+
+    deploy:
+        needs: build-and-test
+        runs-on: jva-server-runner
+        defaults:
+            run:
+                working-directory: .
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v6
+
+            - name: Ensure Docker network exists
+              run: docker network inspect budgetplanner-net >/dev/null 2>&1 || docker network create budgetplanner-net
+
+            # --no-deps: only rebuild the client; the api and mysql-server containers are left as they are
+            - name: Build and start client container
+              run: docker compose up -d --build --no-deps client
+
+            - name: Prune dangling images
+              run: docker image prune -f
