@@ -1,4 +1,6 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# WORKDIR simplemente implica que voy a crear y/o entrar en el folder/path que le de en el container, no tiene que ver con mi actual 
+# directorio de files en mi pc.
 WORKDIR /api/BudgetPlanner.API/
 
 # Copy everything

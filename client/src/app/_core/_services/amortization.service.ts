@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { AmortizationGroupedResults } from '../_models/ApiResponse/amortizationTableResults';
 import { AmortizationCalculationSummary } from '../_models/ApiResponse/amortizationCalculationSummary';
 import { AmortizationCalculatorParams } from '../_models/Params/amortizationCalculatorParams';
-import { ENVIRONMENT } from '../../../environment';
+import { ENVIRONMENT } from '../../../environments/environment';
 import { HttpParamsService } from './httpParams.service';
 
 const BASE_URL = ENVIRONMENT.apiUrl + '/api/amortization';

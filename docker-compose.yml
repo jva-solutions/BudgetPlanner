@@ -1,18 +1,28 @@
 # Docker Compose file
 # La idea es que aquí se definen todos los servicios que correran en contenedores. 
 services:
+  client:
+    build:
+      context: . # Desde donde voy a estar parado en mi PC para buscar el dockerfile
+      dockerfile: docker/dockerfile.client # relative to the context
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
   api:
     build:
-      context: .
+      context: . # Desde donde voy a estar parado en mi PC para buscar el dockerfile
       dockerfile: docker/dockerfile.api
     environment:
-      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_ENVIRONMENT: Production #establecer una variable en el container, para que el api corra en modo producción.
     env_file:
       - ./docker/api.env
     ports:
       - "5062:8080"
     networks:
       - budgetplanner-net
+  
+
 
 networks:
   budgetplanner-net:

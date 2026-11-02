@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { TaxBracket } from '../_models/ApiResponse/taxBracket';
-import { ENVIRONMENT } from '../../../environment';
+import { ENVIRONMENT } from '../../../environments/environment';
 
 const BASE_URL = ENVIRONMENT.apiUrl + '/api/taxbrackets';
 const GET_TAX_BRACKETS = BASE_URL + '/get-tax-brackets'

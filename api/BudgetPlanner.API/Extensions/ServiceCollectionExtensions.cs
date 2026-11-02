@@ -23,7 +23,6 @@ public static class ServiceCollectionExtensions
             options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
         });
 
-        services.AddScoped<IWeatherForecastService, WeatherForecastService>();
         services.AddScoped<IAmortizationService, AmortizationService>();
         services.AddScoped<ITaxBracketService, TaxBracketService>();
         services.AddScoped<ISalaryCalculatorService, SalaryCalculatorService>();

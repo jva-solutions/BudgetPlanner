@@ -5,7 +5,7 @@ import { BudgetItem } from '../_models/ApiResponse/budgetItem';
 import { BudgetSummary } from '../_models/ApiResponse/budgetSummary';
 import { BudgetItemParams } from '../_models/Params/budgetItemParams';
 import { BudgetItemUpdateParams } from '../_models/Params/budgetItemUpdateParams';
-import { ENVIRONMENT } from '../../../environment';
+import { ENVIRONMENT } from '../../../environments/environment';
 import { HttpParamsService } from './httpParams.service';
 
 const BASE_URL = ENVIRONMENT.apiUrl + '/api/budget';
