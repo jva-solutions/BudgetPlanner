@@ -27,6 +27,9 @@ jobs:
               uses: actions/setup-dotnet@v5
               with:
                   dotnet-version: 10.0.x
+              # Install into the runner's tool cache, which the runner user can write to
+              env:
+                  DOTNET_INSTALL_DIR: ${{ runner.tool_cache }}/dotnet
 
             - name: Restore
               run: dotnet restore api/BudgetPlanner.API/BudgetPlanner.API.csproj
