@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { NavigationComponent } from './_shared/navigation/navigation.component';
 
@@ -8,6 +8,4 @@ import { NavigationComponent } from './_shared/navigation/navigation.component';
   styleUrl: './app.css',
   templateUrl: './app.html',
 })
-export class App {
-  protected readonly title = signal('client');
-}
+export class App {}

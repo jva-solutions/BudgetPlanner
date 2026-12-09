@@ -1,190 +1,261 @@
+<h1 class="page-title">Loan calculator</h1>
+<p class="page-intro">Monthly payment, total interest and a full payment schedule for any loan: car, home, student or personal. Then see how it fits in a budget.</p>
+
 <div class="grid grid-cols-12 gap-4 items-start">
-    <div class="col-span-12 md:col-span-3 flex flex-col gap-4">
-        <mat-card>
+    <div class="col-span-12 lg:col-span-4 flex flex-col gap-4 no-print">
+        <mat-card appearance="outlined">
+            <mat-card-header>
+                <mat-card-title>@if (loaded(); as l) { {{ l.name }} } @else { The loan }</mat-card-title>
+                @if (loaded()) { <mat-card-subtitle>@if (isDirty()) { Unsaved changes } @else { Saved }</mat-card-subtitle> }
+            </mat-card-header>
             <mat-card-content>
-                <form  class="flex flex-col gap-4" (submit)="onSubmit($event)">
-                    <mat-form-field class="w-full">
-                        <mat-label>Loan Amount:</mat-label>
+                <form class="flex flex-col gap-1" (submit)="$event.preventDefault()">
+                    <mat-form-field>
+                        <mat-label>Price</mat-label>
                         <span matTextPrefix>$&nbsp;</span>
-                        <input matInput type="number" [formField]="amortizationCalculatorForm.principalLoan">
+                        <input matInput type="number" inputmode="decimal" [formField]="loanForm.price">
+                        <mat-hint>Leave at 0 to enter the loan amount instead</mat-hint>
                     </mat-form-field>
-
-                    <mat-form-field class="w-full">
-                        <mat-label>Interest Rate:</mat-label>
-                        <input matInput type="number" step="0.001"
-                            [formField]="amortizationCalculatorForm.interestRate">
-                        <span matTextSuffix>%</span>
-                    </mat-form-field>
-
-                    <mat-form-field class="w-full">
-                        <mat-label>Loan Terms</mat-label>
-                        <input matInput type="number" [formField]="amortizationCalculatorForm.loanTerms">
-                    </mat-form-field>
-
-                    <mat-form-field class="w-full">
-                        <mat-label>Starting Date:</mat-label>
-                        <input matInput [matDatepicker]="startingDatePicker"
-                            [formField]="amortizationCalculatorForm.startingDate">
-                        <mat-datepicker-toggle matIconSuffix [for]="startingDatePicker"></mat-datepicker-toggle>
-                        <mat-datepicker #startingDatePicker startView="multi-year"
-                            (monthSelected)="onMonthSelected($event, startingDatePicker)"></mat-datepicker>
-                    </mat-form-field>
-
-                    <mat-slide-toggle [formField]="amortizationCalculatorForm.saveAmortization">
-                        Save this amortization
-                    </mat-slide-toggle>
-
-                    @if (amortizationCalculatorParams().saveAmortization) {
-                    <mat-form-field class="w-full">
-                        <mat-label>Description:</mat-label>
-                        <input matInput [formField]="amortizationCalculatorForm.description">
+                    @if (usesPrice()) {
+                    <div class="grid grid-cols-[1fr_7rem] gap-x-3">
+                        <mat-form-field>
+                            <mat-label>Down payment</mat-label>
+                            @if (model().downPayment.mode === 'amount') { <span matTextPrefix>$&nbsp;</span> }
+                            <input matInput type="number" inputmode="decimal" [formField]="loanForm.downPayment.value">
+                            @if (model().downPayment.mode === 'percent') { <span matTextSuffix>%</span> }
+                        </mat-form-field>
+                        <mat-form-field>
+                            <mat-label>As</mat-label>
+                            <mat-select [formField]="loanForm.downPayment.mode" aria-label="Down payment entered as">
+                                <mat-option value="percent">%</mat-option>
+                                <mat-option value="amount">$</mat-option>
+                            </mat-select>
+                        </mat-form-field>
+                    </div>
+                    } @else {
+                    <mat-form-field>
+                        <mat-label>Loan amount</mat-label>
+                        <span matTextPrefix>$&nbsp;</span>
+                        <input matInput type="number" inputmode="decimal" [formField]="loanForm.loanAmount">
                     </mat-form-field>
                     }
+                    <mat-form-field>
+                        <mat-label>Interest rate (APR)</mat-label>
+                        <input matInput type="number" inputmode="decimal" step="0.01" [formField]="loanForm.apr">
+                        <span matTextSuffix>%</span>
+                    </mat-form-field>
+                    <div class="grid grid-cols-[1fr_7rem] gap-x-3">
+                        <mat-form-field>
+                            <mat-label>Term</mat-label>
+                            <input matInput type="number" inputmode="numeric" [formField]="loanForm.term">
+                        </mat-form-field>
+                        <mat-form-field>
+                            <mat-label>In</mat-label>
+                            <mat-select [formField]="loanForm.termUnit" aria-label="Term unit">
+                                <mat-option value="years">Years</mat-option>
+                                <mat-option value="months">Months</mat-option>
+                            </mat-select>
+                        </mat-form-field>
+                    </div>
+                    <mat-form-field>
+                        <mat-label>First payment</mat-label>
+                        <input matInput type="date" [formField]="loanForm.startDate">
+                    </mat-form-field>
+                    <mat-form-field>
+                        <mat-label>Extra payment each month</mat-label>
+                        <span matTextPrefix>$&nbsp;</span>
+                        <input matInput type="number" inputmode="decimal" [formField]="loanForm.extraMonthly">
+                        <mat-hint>Goes straight to principal</mat-hint>
+                    </mat-form-field>
 
-                    <button [disabled]="amortizationCalculatorForm().invalid()" matButton="filled" type="submit">Calculate Loan</button>
+                    <mat-expansion-panel class="mt-2" [expanded]="hasExtras()">
+                        <mat-expansion-panel-header><mat-panel-title>Mortgage costs (optional)</mat-panel-title></mat-expansion-panel-header>
+                        <mat-form-field class="w-full">
+                            <mat-label>Property tax per year</mat-label>
+                            <span matTextPrefix>$&nbsp;</span>
+                            <input matInput type="number" inputmode="decimal" [formField]="loanForm.propertyTaxYearly">
+                        </mat-form-field>
+                        <mat-form-field class="w-full">
+                            <mat-label>Home insurance per year</mat-label>
+                            <span matTextPrefix>$&nbsp;</span>
+                            <input matInput type="number" inputmode="decimal" [formField]="loanForm.insuranceYearly">
+                        </mat-form-field>
+                        <mat-form-field class="w-full">
+                            <mat-label>PMI rate per year</mat-label>
+                            <input matInput type="number" inputmode="decimal" step="0.01" [formField]="loanForm.pmiRate">
+                            <span matTextSuffix>%</span>
+                            <mat-hint>Needs a price. Stops at 78% loan-to-value.</mat-hint>
+                        </mat-form-field>
+                        <mat-form-field class="w-full">
+                            <mat-label>HOA per month</mat-label>
+                            <span matTextPrefix>$&nbsp;</span>
+                            <input matInput type="number" inputmode="decimal" [formField]="loanForm.hoaMonthly">
+                        </mat-form-field>
+                    </mat-expansion-panel>
+
+                    <div class="flex flex-wrap gap-2 mt-4">
+                        @if (loaded()) {
+                        <button matButton="filled" type="button" [disabled]="!isDirty()" (click)="updateLoaded()">Save changes</button>
+                        <button matButton="outlined" type="button" (click)="saveNew()">Save as new</button>
+                        } @else {
+                        <button matButton="filled" type="button" [disabled]="!result()" (click)="saveNew()">Save</button>
+                        }
+                        <button matButton type="button" (click)="resetForm()">Start over</button>
+                    </div>
                 </form>
             </mat-card-content>
         </mat-card>
 
-        <mat-card>
+        <mat-card appearance="outlined">
+            <mat-card-header><mat-card-title>Saved loans</mat-card-title></mat-card-header>
             <mat-card-content>
-                <table mat-table [dataSource]="savedAmortizations()" class="w-full">
-                    <ng-container matColumnDef="description">
-                        <th mat-header-cell *matHeaderCellDef>Description</th>
-                        <td mat-cell *matCellDef="let saved">{{ saved.description }}</td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="createdAtUtc">
-                        <th mat-header-cell *matHeaderCellDef>Saved On</th>
-                        <td mat-cell *matCellDef="let saved">{{ saved.createdAtUtc | date:'short' }}</td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="actions">
-                        <th mat-header-cell *matHeaderCellDef class="w-12"></th>
-                        <td mat-cell *matCellDef="let saved">
-                            <button matIconButton type="button" (click)="useSavedAmortization(saved)">
-                                <mat-icon>play_arrow</mat-icon>
-                            </button>
-                        </td>
-                    </ng-container>
-
-                    <tr mat-header-row *matHeaderRowDef="savedColumns"></tr>
-                    <tr mat-row *matRowDef="let row; columns: savedColumns"></tr>
-                </table>
-
-                @if (savedAmortizations().length === 0) {
-                <p class="p-4 text-on-surface-variant">No saved amortizations yet.</p>
-                }
+                @if (data.loans().length === 0) { <p class="muted">Nothing saved yet.</p> }
+                <ul class="saved-list">
+                    @for (saved of data.loans(); track saved.id) {
+                    <li [class.active]="saved.id === loadedId()">
+                        <button type="button" class="saved-name" (click)="load(saved)">{{ saved.name }}</button>
+                        <button matIconButton type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="'More actions for ' + saved.name"><mat-icon>more_vert</mat-icon></button>
+                        <mat-menu #menu="matMenu">
+                            <button mat-menu-item type="button" (click)="load(saved)"><mat-icon>open_in_new</mat-icon><span>Open</span></button>
+                            <button mat-menu-item type="button" (click)="rename(saved)"><mat-icon>edit</mat-icon><span>Rename</span></button>
+                            <button mat-menu-item type="button" (click)="remove(saved)"><mat-icon>delete</mat-icon><span>Delete</span></button>
+                        </mat-menu>
+                    </li>
+                    }
+                </ul>
             </mat-card-content>
         </mat-card>
     </div>
 
-    <div class="col-span-12 md:col-span-9">
-        <mat-card>
+    <div class="col-span-12 lg:col-span-8 flex flex-col gap-4">
+        @if (result(); as r) {
+        <section class="stat-grid" aria-label="Loan summary">
+            <div class="stat">
+                <span class="stat-label">Monthly payment</span>
+                <span class="stat-value">{{ r.totalMonthly | currency }}</span>
+                @if (r.totalMonthly !== r.monthlyPrincipalAndInterest) { <span class="stat-note">{{ r.monthlyPrincipalAndInterest | currency }} principal & interest</span> }
+            </div>
+            <div class="stat">
+                <span class="stat-label">Total interest</span>
+                <span class="stat-value">{{ r.totalInterest | currency }}</span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Paid off</span>
+                <span class="stat-value">{{ r.payoffDate | date:'MMM y' }}</span>
+                <span class="stat-note">{{ r.payments.length }} payments</span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Loan amount</span>
+                <span class="stat-value">{{ r.principal | currency:'USD':'symbol':'1.0-0' }}</span>
+                @if (r.downPayment > 0) { <span class="stat-note">after {{ r.downPayment | currency:'USD':'symbol':'1.0-0' }} down</span> }
+            </div>
+        </section>
+
+        @if (model().extraMonthly > 0 && r.withoutExtra.months > r.payments.length) {
+        <p class="notice good">Paying {{ model().extraMonthly | currency }} extra each month saves <strong>{{ r.withoutExtra.totalInterest - r.totalInterest | currency }}</strong> in interest and finishes <strong>{{ r.withoutExtra.months - r.payments.length }} months</strong> early.</p>
+        }
+
+        @if (r.totalMonthly !== r.monthlyPrincipalAndInterest) {
+        <mat-card appearance="outlined">
+            <mat-card-header><mat-card-title>Monthly payment breakdown</mat-card-title></mat-card-header>
             <mat-card-content>
-                <table mat-table [dataSource]="amortizationTableResults()" multiTemplateDataRows class="w-full">
-                    <ng-container matColumnDef="expand">
-                        <th mat-header-cell *matHeaderCellDef class="w-12"></th>
-                        <td mat-cell *matCellDef="let amortization">
-                            <button matIconButton type="button"
-                                [attr.aria-label]="isRowExpanded(amortization.year) ? 'Collapse year' : 'Expand year'"
-                                (click)="toggleRow(amortization.year)">
-                                <mat-icon>
-                                    {{ isRowExpanded(amortization.year) ? 'expand_more' : 'chevron_right' }}
-                                </mat-icon>
-                            </button>
-                        </td>
-                    </ng-container>
+                <dl class="facts">
+                    <dt>Principal & interest</dt><dd>{{ r.monthlyPrincipalAndInterest | currency }}</dd>
+                    @if (model().extraMonthly > 0) { <dt>Extra principal</dt><dd>{{ model().extraMonthly | currency }}</dd> }
+                    @if (r.monthlyPropertyTax) { <dt>Property tax</dt><dd>{{ r.monthlyPropertyTax | currency }}</dd> }
+                    @if (r.monthlyInsurance) { <dt>Home insurance</dt><dd>{{ r.monthlyInsurance | currency }}</dd> }
+                    @if (r.monthlyPmi) { <dt>PMI</dt><dd>{{ r.monthlyPmi | currency }} <span class="muted">(ends after {{ r.payments.filter(p => p.pmi > 0).length }} payments)</span></dd> }
+                    @if (r.monthlyHoa) { <dt>HOA</dt><dd>{{ r.monthlyHoa | currency }}</dd> }
+                    <dt><strong>Total</strong></dt><dd><strong>{{ r.totalMonthly | currency }}</strong></dd>
+                </dl>
+            </mat-card-content>
+        </mat-card>
+        }
 
-                    <ng-container matColumnDef="year">
-                        <th mat-header-cell *matHeaderCellDef>Year</th>
-                        <td mat-cell *matCellDef="let amortization">{{ amortization.year }}</td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="totalInterest">
-                        <th mat-header-cell *matHeaderCellDef>Total Interest</th>
-                        <td mat-cell *matCellDef="let amortization">
-                            {{ amortization.totalPaidInterest | currency }}
-                        </td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="totalPrincipal">
-                        <th mat-header-cell *matHeaderCellDef>Total Principal</th>
-                        <td mat-cell *matCellDef="let amortization">
-                            {{ amortization.totalPaidPrincipal | currency }}
-                        </td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="remainingPrincipal">
-                        <th mat-header-cell *matHeaderCellDef>Remaining Principal</th>
-                        <td mat-cell *matCellDef="let amortization">
-                            {{ amortization.loanAmountAtEndOfYear | currency }}
-                        </td>
-                    </ng-container>
-
-                    <!-- Detail row: rendered for every year, but only filled in when expanded. -->
-                    <ng-container matColumnDef="expandedDetail">
-                        <td mat-cell *matCellDef="let amortization" [attr.colspan]="yearColumns.length">
-                            @if (isRowExpanded(amortization.year)) {
-                            <div class="p-4">
-                                <table mat-table [dataSource]="amortization.amortizationResultsDto" class="w-full">
-                                    <ng-container matColumnDef="month">
-                                        <th mat-header-cell *matHeaderCellDef>Month</th>
-                                        <td mat-cell *matCellDef="let payment">
-                                            {{ payment.paymentDate | date:'MMMM' }}
-                                        </td>
-                                    </ng-container>
-
-                                    <ng-container matColumnDef="paymentNumber">
-                                        <th mat-header-cell *matHeaderCellDef>Payment #</th>
-                                        <td mat-cell *matCellDef="let payment">{{ payment.paymentNumber }}</td>
-                                    </ng-container>
-
-                                    <ng-container matColumnDef="principal">
-                                        <th mat-header-cell *matHeaderCellDef>Principal</th>
-                                        <td mat-cell *matCellDef="let payment">
-                                            {{ payment.principalPayment | currency }}
-                                        </td>
-                                    </ng-container>
-
-                                    <ng-container matColumnDef="interest">
-                                        <th mat-header-cell *matHeaderCellDef>Interest</th>
-                                        <td mat-cell *matCellDef="let payment">
-                                            {{ payment.interestPayment | currency }}
-                                        </td>
-                                    </ng-container>
-
-                                    <ng-container matColumnDef="total">
-                                        <th mat-header-cell *matHeaderCellDef>Total Payment</th>
-                                        <td mat-cell *matCellDef="let payment">{{ payment.total | currency }}</td>
-                                    </ng-container>
-
-                                    <ng-container matColumnDef="remainingPrincipal">
-                                        <th mat-header-cell *matHeaderCellDef>Remaining Principal</th>
-                                        <td mat-cell *matCellDef="let payment">
-                                            {{ payment.loanPrincipalAmount | currency }}
-                                        </td>
-                                    </ng-container>
-
-                                    <tr mat-header-row *matHeaderRowDef="monthColumns"></tr>
-                                    <tr mat-row *matRowDef="let row; columns: monthColumns"></tr>
-                                </table>
-                            </div>
-                            }
-                        </td>
-                    </ng-container>
-
-                    <tr mat-header-row *matHeaderRowDef="yearColumns"></tr>
-                    <tr mat-row *matRowDef="let row; columns: yearColumns"></tr>
-                    <tr mat-row *matRowDef="let row; columns: ['expandedDetail']" class="detail-row"></tr>
+        <mat-card appearance="outlined" class="no-print">
+            <mat-card-header>
+                <mat-card-title>Does it fit your budget?</mat-card-title>
+            </mat-card-header>
+            <mat-card-content>
+                @if (budgetOptions().length === 0) {
+                <p class="muted">Save a salary and a budget to see how this payment fits. <a routerLink="/budget-calculator">Go to Budget</a></p>
+                } @else {
+                <mat-form-field class="w-full max-w-md">
+                    <mat-label>Compare with budget</mat-label>
+                    <mat-select [value]="compareBudgetId()" (selectionChange)="compareBudgetId.set($event.value)">
+                        @for (b of budgetOptions(); track b.id) {
+                        <mat-option [value]="b.id">{{ b.label }}</mat-option>
+                        }
+                    </mat-select>
+                </mat-form-field>
+                @if (comparison(); as c) {
+                <table class="data-table">
+                    <caption class="sr-only">Budget before and after this loan</caption>
+                    <thead><tr><th scope="col"></th><th scope="col" class="num">Per month</th><th scope="col" class="num">Per paycheck</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">Left over now</th><td class="num">{{ c.summary.leftMonthly | currency }}</td><td class="num">{{ c.summary.leftPerPaycheck | currency }}</td></tr>
+                        <tr><th scope="row">− This loan</th><td class="num">{{ c.payment | currency }}</td><td class="num">{{ c.perPaycheck | currency }}</td></tr>
+                        <tr class="total-row"><th scope="row">Left over after</th>
+                            <td class="num" [class.neg]="c.leftMonthlyAfter < 0">{{ c.leftMonthlyAfter | currency }}</td>
+                            <td class="num" [class.neg]="c.leftPerPaycheckAfter < 0">{{ c.leftPerPaycheckAfter | currency }}</td></tr>
+                    </tbody>
                 </table>
-
-                @if (amortizationTableResults().length === 0) {
-                <p class="p-4 text-on-surface-variant">
-                    No results yet. Calculate a loan to see the amortization table.
+                <p class="text-sm mt-2">This payment is <strong>{{ c.shareOfNet | number:'1.0-1' }}%</strong> of take-home pay.
+                    @if (c.alreadyAdded) { It is already in this budget, so "left over now" includes it. }
+                    @if (c.leftMonthlyAfter < 0 && !c.alreadyAdded) { <span class="neg">The budget would come up short.</span> }
                 </p>
+                <button matButton="outlined" type="button" class="mt-2" (click)="addToBudget()"><mat-icon>playlist_add</mat-icon>{{ c.alreadyAdded ? 'Update in budget' : 'Add to budget' }}</button>
+                @if (!loaded()) { <p class="muted text-xs mt-1">Save the loan first if you want "Add to budget" to update the same item later.</p> }
+                }
                 }
             </mat-card-content>
         </mat-card>
+
+        <mat-card appearance="outlined">
+            <mat-card-header>
+                <mat-card-title>Payment schedule</mat-card-title>
+                <mat-card-subtitle>Totals by year; open a year for each payment</mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+                <div class="flex flex-wrap gap-2 mb-3 no-print">
+                    <button matButton="outlined" type="button" (click)="exportCsv()"><mat-icon>download</mat-icon>CSV</button>
+                    <button matButton="outlined" type="button" (click)="print()"><mat-icon>print</mat-icon>Print / PDF</button>
+                </div>
+                <mat-accordion multi displayMode="flat">
+                    @for (y of r.years; track y.year) {
+                    <mat-expansion-panel>
+                        <mat-expansion-panel-header>
+                            <mat-panel-title>{{ y.year }}</mat-panel-title>
+                            <mat-panel-description class="tabular">Interest {{ y.interest | currency }} · Principal {{ y.principal | currency }} · Balance {{ y.endBalance | currency }}</mat-panel-description>
+                        </mat-expansion-panel-header>
+                        <ng-template matExpansionPanelContent>
+                            <div class="table-scroll">
+                                <table class="data-table">
+                                    <caption class="sr-only">Payments in {{ y.year }}</caption>
+                                    <thead><tr><th scope="col">#</th><th scope="col">Date</th><th scope="col" class="num">Interest</th><th scope="col" class="num">Principal</th>@if (model().extraMonthly > 0) {<th scope="col" class="num">Extra</th>}@if (r.totalPmi > 0) {<th scope="col" class="num">PMI</th>}<th scope="col" class="num">Balance</th></tr></thead>
+                                    <tbody>
+                                        @for (p of y.payments; track p.number) {
+                                        <tr>
+                                            <td>{{ p.number }}</td>
+                                            <td>{{ p.date | date:'MMM d, y' }}</td>
+                                            <td class="num">{{ p.interest | currency }}</td>
+                                            <td class="num">{{ p.principal | currency }}</td>
+                                            @if (model().extraMonthly > 0) {<td class="num">{{ p.extra | currency }}</td>}
+                                            @if (r.totalPmi > 0) {<td class="num">{{ p.pmi | currency }}</td>}
+                                            <td class="num">{{ p.balance | currency }}</td>
+                                        </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </ng-template>
+                    </mat-expansion-panel>
+                    }
+                </mat-accordion>
+            </mat-card-content>
+        </mat-card>
+        } @else {
+        <p class="muted">Enter a price or loan amount and a term to see payments.</p>
+        }
     </div>
 </div>

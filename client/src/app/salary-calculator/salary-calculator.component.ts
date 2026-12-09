@@ -1,193 +1,236 @@
-import { Component, computed, inject, OnInit, signal, WritableSignal } from '@angular/core';
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { form, FormField, max, min } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTableModule } from '@angular/material/table';
 import { MatCardModule } from '@angular/material/card';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatMenuModule } from '@angular/material/menu';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatExpansionModule } from '@angular/material/expansion';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../_shared/dialogs/confirm-dialog/confirm-dialog.component';
 import { EditDescriptionDialogComponent, EditDescriptionDialogData } from '../_shared/dialogs/edit-description-dialog/edit-description-dialog.component';
-import { SalaryCalculatorService } from '../_core/_services/salaryCalculator.service';
-import { SalaryCalculatorParams } from '../_core/_models/Params/salaryCalculatorParams';
-import { SalaryCalculationResult } from '../_core/_models/ApiResponse/salaryCalculationResult';
-import { SalaryCalculationSummary } from '../_core/_models/ApiResponse/salaryCalculationSummary';
+import { AppDataService } from '../_core/_services/appData.service';
+import { TaxDataService } from '../_core/_services/taxData.service';
+import { calculateSalary, DEFAULT_SALARY_INPUTS, SalaryInputs, SalaryResult } from '../_core/_calc/salary';
+import { FILING_STATUS_LABELS, FilingStatus } from '../_core/_calc/taxData';
+import { FREQUENCY_LABELS, PAY_FREQUENCIES } from '../_core/_calc/frequencies';
+import { SavedSalary } from '../_core/_storage/records';
+import { downloadCsv, slug } from '../_shared/download';
+
+type DeductionKey = 'medical' | 'dentalVision' | 'retirement' | 'roth' | 'other';
+
+interface ChartSegment {
+    label: string;
+    value: number;
+    percent: number;
+    className: string;
+}
 
 @Component({
-    standalone: true,
-    imports: [FormField, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTableModule, MatCardModule, MatSlideToggleModule, MatMenuModule, DatePipe, CurrencyPipe],
     selector: 'app-salary-calculator',
-    templateUrl: 'salary-calculator.component.html'
+    imports: [FormField, RouterLink, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule,
+        MatCardModule, MatSlideToggleModule, MatMenuModule, MatCheckboxModule, MatExpansionModule, CurrencyPipe, DecimalPipe],
+    templateUrl: './salary-calculator.component.html',
 })
+export class SalaryCalculatorComponent {
+    private dialog = inject(MatDialog);
+    private snackBar = inject(MatSnackBar);
+    data = inject(AppDataService);
+    tax = inject(TaxDataService);
 
-export class SalaryCalculatorComponent implements OnInit {
-    salaryCalculatorService = inject(SalaryCalculatorService);
-    dialog = inject(MatDialog);
-
-    payFrequencyOptions = [
-        { label: 'Weekly', value: 'Weekly' },
-        { label: 'Bi-Weekly', value: 'BiWeekly' },
-        { label: 'Semi-Monthly', value: 'SemiMonthly' },
-        { label: 'Monthly', value: 'Monthly' },
-        { label: 'Annually', value: 'Annually' }
+    payFrequencies = PAY_FREQUENCIES.map(value => ({ value, label: FREQUENCY_LABELS[value] }));
+    filingStatuses = Object.entries(FILING_STATUS_LABELS).map(([value, label]) => ({ value: value as FilingStatus, label }));
+    jurisdictions = this.tax.jurisdictions();
+    deductionRows: { key: DeductionKey; label: string; hint: string }[] = [
+        { key: 'medical', label: 'Medical', hint: 'Pre-tax. Also lowers Social Security and Medicare.' },
+        { key: 'dentalVision', label: 'Dental & vision', hint: 'Pre-tax. Also lowers Social Security and Medicare.' },
+        { key: 'retirement', label: '401(k) / 403(b)', hint: 'Pre-tax for income tax only.' },
+        { key: 'roth', label: 'Roth 401(k)', hint: 'Taken after tax.' },
+        { key: 'other', label: 'Other', hint: 'Taken after tax (union dues, ESPP...).' },
     ];
 
-    stateOptions = [
-        { label: 'Puerto Rico', value: 'PuertoRico' },
-        { label: 'Florida', value: 'Florida' },
-        { label: 'Texas', value: 'Texas' }
-    ];
-
-    salaryCalculatorParams = signal<SalaryCalculatorParams>({
-        payFrequency: 'BiWeekly',
-        grossYearlyPay: 0,
-        state: 'Florida',
-        medicalPercent: 0,
-        retirementPercent: 0,
-        saveCalculation: false,
-        description: ''
-    });
-    // Range constraints live in the schema, not on the inputs: signal forms owns the
-    // native min/max attributes and rejects them being set directly in the template.
-    salaryCalculatorForm = form(this.salaryCalculatorParams, path => {
-        min(path.grossYearlyPay, 0);
-        min(path.medicalPercent, 0);
-        max(path.medicalPercent, 100);
-        min(path.retirementPercent, 0);
-        max(path.retirementPercent, 100);
+    model = signal<SalaryInputs>(structuredClone(DEFAULT_SALARY_INPUTS));
+    salaryForm = form(this.model, path => {
+        min(path.annualSalary, 0);
+        min(path.hourlyRate, 0);
+        min(path.hoursPerWeek, 0);
+        max(path.hoursPerWeek, 168);
+        min(path.overtimeHoursPerWeek, 0);
+        max(path.overtimeHoursPerWeek, 168);
+        min(path.overtimeMultiplier, 1);
+        for (const key of ['medical', 'dentalVision', 'retirement', 'roth', 'other'] as const) {
+            min(path[key].value, 0);
+        }
     });
 
-    salaryResult: WritableSignal<SalaryCalculationResult | null> = signal(null);
+    /** The saved entry currently loaded into the form, if any. */
+    loadedId = signal<string | null>(null);
+    loaded = computed(() => this.data.salaries().find(s => s.id === this.loadedId()) ?? null);
+    compareIds = signal<string[]>([]);
 
-    savedCalculations: WritableSignal<SalaryCalculationSummary[]> = signal([]);
+    result = computed<SalaryResult | null>(() => {
+        const inputs = this.model();
+        try {
+            return calculateSalary(inputs, this.tax.get());
+        } catch {
+            return null;
+        }
+    });
+    hasPay = computed(() => (this.result()?.grossYearly ?? 0) > 0);
+    frequencyLabel = computed(() => FREQUENCY_LABELS[this.model().payFrequency]);
+    isDirty = computed(() => {
+        const saved = this.loaded();
+        return !!saved && JSON.stringify(saved.inputs) !== JSON.stringify(this.model());
+    });
 
-    savedColumns = ['description', 'createdAtUtc', 'actions'];
-    summaryColumns = ['category', 'yearly', 'perPeriod'];
-    breakdownColumns = ['bracket', 'rate', 'taxableAmount', 'tax'];
-
-    // Built here rather than inline in the template so the table receives a stable
-    // array reference and only re-renders when the result actually changes.
-    summaryRows = computed(() => {
-        const result = this.salaryResult();
-        if (!result) {
+    chart = computed<ChartSegment[]>(() => {
+        const r = this.result();
+        if (!r || r.grossYearly <= 0) {
             return [];
         }
+        const parts = [
+            { label: 'Take-home', value: Math.max(0, r.netYearly), className: 'seg-net' },
+            { label: 'Federal tax', value: r.federalIncomeTax, className: 'seg-federal' },
+            { label: 'State tax', value: r.stateIncomeTax, className: 'seg-state' },
+            { label: 'Social Security & Medicare', value: r.socialSecurity + r.medicare, className: 'seg-fica' },
+            { label: 'Pre-tax deductions', value: r.medical + r.dentalVision + r.retirement, className: 'seg-pretax' },
+            { label: 'After-tax deductions', value: r.roth + r.other, className: 'seg-posttax' },
+        ];
+        return parts.filter(p => p.value > 0).map(p => ({ ...p, percent: p.value / r.grossYearly * 100 }));
+    });
+
+    chartLabel = computed(() => 'Paycheck split: ' + this.chart().map(s => `${s.label} ${Math.round(s.percent)}%`).join(', '));
+
+    compared = computed(() => {
+        const results = this.data.salaryResults();
+        return this.compareIds()
+            .map(id => ({ saved: this.data.salaries().find(s => s.id === id), result: results.get(id) }))
+            .filter((x): x is { saved: SavedSalary; result: SalaryResult } => !!x.saved && !!x.result);
+    });
+
+    compareRows = computed(() => {
+        const [a, b] = this.compared();
+        if (!a || !b) {
+            return [];
+        }
+        const row = (label: string, pick: (r: SalaryResult) => number, perCheck = false) => {
+            const av = perCheck ? pick(a.result) / a.result.periodsPerYear : pick(a.result);
+            const bv = perCheck ? pick(b.result) / b.result.periodsPerYear : pick(b.result);
+            return { label, a: av, b: bv, diff: bv - av };
+        };
         return [
-            { category: 'Gross Pay', yearly: result.grossYearlyPay, perPeriod: result.grossPayPerPeriod },
-            { category: 'Medical Deduction', yearly: result.medicalDeductionAmount, perPeriod: result.medicalDeductionPerPeriod },
-            { category: '401k Deduction', yearly: result.retirementDeductionAmount, perPeriod: result.retirementDeductionPerPeriod },
-            { category: 'Federal Income Tax', yearly: result.federalIncomeTax, perPeriod: result.federalIncomeTaxPerPeriod },
-            { category: 'State Income Tax', yearly: result.stateIncomeTax, perPeriod: result.stateIncomeTaxPerPeriod },
-            { category: 'Social Security', yearly: result.socialSecurityTax, perPeriod: result.socialSecurityTaxPerPeriod },
-            { category: 'Medicare', yearly: result.medicareTax, perPeriod: result.medicareTaxPerPeriod },
-            { category: 'Total Tax', yearly: result.totalTax, perPeriod: result.totalTaxPerPeriod }
+            row('Gross pay (year)', r => r.grossYearly),
+            row('Total tax (year)', r => r.totalTax),
+            row('Deductions (year)', r => r.medical + r.dentalVision + r.retirement + r.roth + r.other),
+            row('Take-home (year)', r => r.netYearly),
+            row('Take-home (per paycheck)', r => r.netYearly, true),
+            row('Take-home (per month)', r => r.netYearly / 12),
         ];
     });
 
-    onSubmit(event: Event) {
-        event.preventDefault();
-        this.calculate();
+    isPercent(key: DeductionKey): boolean {
+        return this.model()[key].mode === 'percent';
     }
 
-    useSavedCalculation(saved: SalaryCalculationSummary) {
-        this.salaryCalculatorParams.set({
-            // Pay frequency is not stored on a saved entry - it only decides how the figures are
-            // sliced for display, so keep whichever view the user is currently looking at.
-            payFrequency: this.salaryCalculatorParams().payFrequency,
-            grossYearlyPay: saved.grossYearlyPay,
-            state: saved.state,
-            medicalPercent: saved.medicalPercent,
-            retirementPercent: saved.retirementPercent,
-            saveCalculation: false,
-            description: ''
+    resetForm() {
+        this.model.set(structuredClone(DEFAULT_SALARY_INPUTS));
+        this.loadedId.set(null);
+    }
+
+    load(saved: SavedSalary) {
+        this.model.set(structuredClone(saved.inputs));
+        this.loadedId.set(saved.id);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    saveNew() {
+        const r = this.result();
+        const suggested = r ? `${r.jurisdiction.name} · ${Math.round(r.grossYearly).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })}` : 'My salary';
+        this.askName('Save salary', suggested).then(async name => {
+            if (name === undefined) {
+                return;
+            }
+            const record = await this.data.addSalary(name, this.model());
+            this.loadedId.set(record.id);
+            this.snackBar.open(`Saved "${record.name}"`, undefined, { duration: 2500 });
         });
-        this.calculate();
     }
 
-    editDescription(saved: SalaryCalculationSummary) {
-        const data: EditDescriptionDialogData = {
-            title: 'Edit description',
-            label: 'Description:',
-            value: saved.description
-        };
-
-        this.dialog.open(EditDescriptionDialogComponent, { data, width: '400px' })
-            .afterClosed()
-            .subscribe(description => {
-                if (description === undefined) {
-                    return;
-                }
-
-                this.salaryCalculatorService.updateDescription(saved.id, description)
-                    .subscribe(() => this.refreshHistory());
-            });
-    }
-
-    /**
-     * Overwrites the saved entry with whatever the calculator is showing right now. The inputs are
-     * sent rather than the results - the API recalculates so a saved row can never disagree with
-     * the inputs it is stored against.
-     */
-    updateWithCurrent(saved: SalaryCalculationSummary) {
-        if (this.salaryResult() === null) {
+    async updateLoaded() {
+        const id = this.loadedId();
+        if (!id) {
             return;
         }
-
-        this.salaryCalculatorService.updateCalculation(saved.id, this.salaryCalculatorForm().value())
-            .subscribe(() => this.refreshHistory());
+        await this.data.updateSalary(id, { inputs: this.model() });
+        this.snackBar.open('Saved changes', undefined, { duration: 2500 });
     }
 
-    deleteCalculation(saved: SalaryCalculationSummary) {
-        const name = saved.description?.trim() ? saved.description : 'this calculation';
-        const itemWarning = saved.budgetItemCount > 0
-            ? ` This also deletes ${saved.budgetItemCount} budget item${saved.budgetItemCount === 1 ? '' : 's'} attached to it.`
-            : '';
-
-        const data: ConfirmDialogData = {
-            title: `Delete ${name}?`,
-            message: `This cannot be undone.${itemWarning}`,
-            confirmLabel: 'Delete'
-        };
-
-        this.dialog.open(ConfirmDialogComponent, { data, width: '400px' })
-            .afterClosed()
-            .subscribe(confirmed => {
-                if (!confirmed) {
-                    return;
-                }
-
-                this.salaryCalculatorService.deleteCalculation(saved.id)
-                    .subscribe(() => this.refreshHistory());
-            });
-    }
-
-    private calculate() {
-        this.salaryCalculatorService.calculateSalary(this.salaryCalculatorForm().value()).subscribe(
-            result => {
-                this.salaryResult.set(result);
-                this.refreshHistory();
+    rename(saved: SavedSalary) {
+        this.askName('Rename salary', saved.name).then(name => {
+            if (name !== undefined) {
+                this.data.updateSalary(saved.id, { name });
             }
-        )
+        });
     }
 
-    private refreshHistory() {
-        this.salaryCalculatorService.getHistory().subscribe(
-            history => this.savedCalculations.set(history)
-        )
+    async duplicate(saved: SavedSalary) {
+        const copy = await this.data.duplicateSalary(saved.id);
+        if (copy) {
+            this.load(copy);
+        }
     }
 
-    payFrequencyLabel(payFrequency: string): string {
-        return this.payFrequencyOptions.find(option => option.value === payFrequency)?.label ?? payFrequency;
+    remove(saved: SavedSalary) {
+        const budgets = this.data.budgetsFor(saved.id).length;
+        const data: ConfirmDialogData = {
+            title: `Delete "${saved.name}"?`,
+            message: 'This cannot be undone.' + (budgets ? ` It also deletes ${budgets} budget${budgets === 1 ? '' : 's'} built on it.` : ''),
+            confirmLabel: 'Delete',
+        };
+        this.dialog.open(ConfirmDialogComponent, { data, width: '400px' }).afterClosed().subscribe(async ok => {
+            if (!ok) {
+                return;
+            }
+            await this.data.deleteSalary(saved.id);
+            this.compareIds.update(ids => ids.filter(id => id !== saved.id));
+            if (this.loadedId() === saved.id) {
+                this.loadedId.set(null);
+            }
+        });
     }
 
-    constructor() { }
+    toggleCompare(id: string, checked: boolean) {
+        this.compareIds.update(ids => {
+            const without = ids.filter(x => x !== id);
+            return checked ? [...without, id].slice(-2) : without;
+        });
+    }
 
-    ngOnInit() {
-        this.refreshHistory();
+    exportCsv() {
+        const r = this.result();
+        if (!r) {
+            return;
+        }
+        const rows: (string | number)[][] = [['Item', 'Per paycheck', 'Per year']];
+        r.lines.forEach(l => rows.push([l.label, l.perPaycheck, l.yearly]));
+        rows.push([], ['Pay frequency', this.frequencyLabel()], ['Effective tax rate %', r.effectiveRate], ['Marginal tax rate %', r.marginal.total], ['Tax year', r.taxYear]);
+        downloadCsv(`${slug(this.loaded()?.name ?? 'salary')}.csv`, rows);
+    }
+
+    print() {
+        window.print();
+    }
+
+    private askName(title: string, value: string): Promise<string | undefined> {
+        const data: EditDescriptionDialogData = { title, label: 'Name', value };
+        return new Promise(resolve => this.dialog.open(EditDescriptionDialogComponent, { data, width: '400px' })
+            .afterClosed().subscribe(name => resolve(name === undefined ? undefined : (name || value))));
     }
 }

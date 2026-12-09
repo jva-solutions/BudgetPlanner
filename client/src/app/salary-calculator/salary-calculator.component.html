@@ -1,246 +1,304 @@
+<h1 class="page-title">Salary calculator</h1>
+<p class="page-intro">See what each paycheck really holds: taxes, deductions and take-home pay, for any state, DC or Puerto Rico. Figures are your estimated yearly tax spread evenly across paychecks.</p>
+
 <div class="grid grid-cols-12 gap-4 items-start">
-    <div class="col-span-12 md:col-span-3 flex flex-col gap-4">
-        <mat-card>
+    <div class="col-span-12 lg:col-span-4 flex flex-col gap-4 no-print">
+        <mat-card appearance="outlined">
+            <mat-card-header>
+                <mat-card-title>@if (loaded(); as l) { {{ l.name }} } @else { Your pay }</mat-card-title>
+                @if (loaded()) {
+                <mat-card-subtitle>@if (isDirty()) { Unsaved changes } @else { Saved }</mat-card-subtitle>
+                }
+            </mat-card-header>
             <mat-card-content>
-                <form class="flex flex-col gap-4" (submit)="onSubmit($event)">
-                    <mat-form-field class="w-full">
-                        <mat-label>Pay Frequency:</mat-label>
-                        <mat-select [formField]="salaryCalculatorForm.payFrequency">
-                            @for (option of payFrequencyOptions; track option.value) {
-                            <mat-option [value]="option.value">{{ option.label }}</mat-option>
-                            }
+                <form class="flex flex-col gap-1" (submit)="$event.preventDefault()">
+                    <mat-form-field>
+                        <mat-label>How you're paid</mat-label>
+                        <mat-select [formField]="salaryForm.payType">
+                            <mat-option value="salary">Yearly salary</mat-option>
+                            <mat-option value="hourly">Hourly</mat-option>
                         </mat-select>
                     </mat-form-field>
 
-                    <mat-form-field class="w-full">
-                        <mat-label>Amount Earned Yearly:</mat-label>
+                    @if (model().payType === 'salary') {
+                    <mat-form-field>
+                        <mat-label>Yearly salary</mat-label>
                         <span matTextPrefix>$&nbsp;</span>
-                        <input matInput type="number" [formField]="salaryCalculatorForm.grossYearlyPay">
+                        <input matInput type="number" inputmode="decimal" [formField]="salaryForm.annualSalary">
                     </mat-form-field>
-
-                    <mat-form-field class="w-full">
-                        <mat-label>State:</mat-label>
-                        <mat-select [formField]="salaryCalculatorForm.state">
-                            @for (option of stateOptions; track option.value) {
-                            <mat-option [value]="option.value">{{ option.label }}</mat-option>
-                            }
-                        </mat-select>
-                    </mat-form-field>
-
-                    <mat-form-field class="w-full">
-                        <mat-label>Medical:</mat-label>
-                        <input matInput type="number" step="0.01"
-                            [formField]="salaryCalculatorForm.medicalPercent">
-                        <span matTextSuffix>%</span>
-                    </mat-form-field>
-
-                    <mat-form-field class="w-full">
-                        <mat-label>401k:</mat-label>
-                        <input matInput type="number" step="0.01"
-                            [formField]="salaryCalculatorForm.retirementPercent">
-                        <span matTextSuffix>%</span>
-                    </mat-form-field>
-
-                    <mat-slide-toggle [formField]="salaryCalculatorForm.saveCalculation">
-                        Save this calculation
-                    </mat-slide-toggle>
-
-                    @if (salaryCalculatorParams().saveCalculation) {
-                    <mat-form-field class="w-full">
-                        <mat-label>Description:</mat-label>
-                        <input matInput [formField]="salaryCalculatorForm.description">
-                    </mat-form-field>
+                    } @else {
+                    <div class="grid grid-cols-2 gap-x-3">
+                        <mat-form-field>
+                            <mat-label>Hourly rate</mat-label>
+                            <span matTextPrefix>$&nbsp;</span>
+                            <input matInput type="number" inputmode="decimal" step="0.01" [formField]="salaryForm.hourlyRate">
+                        </mat-form-field>
+                        <mat-form-field>
+                            <mat-label>Hours per week</mat-label>
+                            <input matInput type="number" inputmode="decimal" [formField]="salaryForm.hoursPerWeek">
+                            <mat-hint>Average</mat-hint>
+                        </mat-form-field>
+                        <mat-form-field>
+                            <mat-label>Overtime hours / week</mat-label>
+                            <input matInput type="number" inputmode="decimal" [formField]="salaryForm.overtimeHoursPerWeek">
+                            <mat-hint>Average</mat-hint>
+                        </mat-form-field>
+                        <mat-form-field>
+                            <mat-label>Overtime pay rate</mat-label>
+                            <input matInput type="number" inputmode="decimal" step="0.1" [formField]="salaryForm.overtimeMultiplier">
+                            <span matTextSuffix>×</span>
+                        </mat-form-field>
+                    </div>
                     }
 
-                    <button matButton="filled" type="submit">Calculate Salary</button>
+                    <mat-form-field>
+                        <mat-label>Paid</mat-label>
+                        <mat-select [formField]="salaryForm.payFrequency">
+                            @for (f of payFrequencies; track f.value) {
+                            <mat-option [value]="f.value">{{ f.label }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+
+                    <mat-form-field>
+                        <mat-label>Filing status</mat-label>
+                        <mat-select [formField]="salaryForm.filingStatus">
+                            @for (s of filingStatuses; track s.value) {
+                            <mat-option [value]="s.value">{{ s.label }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+
+                    <mat-form-field>
+                        <mat-label>State or territory</mat-label>
+                        <mat-select [formField]="salaryForm.state">
+                            @for (j of jurisdictions; track j.code) {
+                            <mat-option [value]="j.code">{{ j.name }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+
+                    @if (model().state === 'PR') {
+                    <mat-slide-toggle class="mb-4" [formField]="salaryForm.usSourceIncome">
+                        I'm paid from the mainland US (US-source income)
+                    </mat-slide-toggle>
+                    }
+
+                    <h2 class="section-title">Deductions</h2>
+                    @for (row of deductionRows; track row.key) {
+                    <div class="grid grid-cols-[1fr_7rem] gap-x-3">
+                        <mat-form-field>
+                            <mat-label>{{ row.key === 'other' && model().otherLabel ? model().otherLabel : row.label }}</mat-label>
+                            @if (!isPercent(row.key)) { <span matTextPrefix>$&nbsp;</span> }
+                            <input matInput type="number" inputmode="decimal" step="0.01" [formField]="salaryForm[row.key].value">
+                            @if (isPercent(row.key)) { <span matTextSuffix>%</span> }
+                            <mat-hint>{{ row.hint }}</mat-hint>
+                        </mat-form-field>
+                        <mat-form-field>
+                            <mat-label>As</mat-label>
+                            <mat-select [formField]="salaryForm[row.key].mode" [attr.aria-label]="row.label + ' entered as'">
+                                <mat-option value="amount">$ / check</mat-option>
+                                <mat-option value="percent">% of pay</mat-option>
+                            </mat-select>
+                        </mat-form-field>
+                    </div>
+                    }
+                    <mat-form-field>
+                        <mat-label>Name for "Other"</mat-label>
+                        <input matInput [formField]="salaryForm.otherLabel">
+                    </mat-form-field>
+
+                    <div class="flex flex-wrap gap-2">
+                        @if (loaded()) {
+                        <button matButton="filled" type="button" [disabled]="!isDirty()" (click)="updateLoaded()">Save changes</button>
+                        <button matButton="outlined" type="button" (click)="saveNew()">Save as new</button>
+                        } @else {
+                        <button matButton="filled" type="button" [disabled]="!hasPay()" (click)="saveNew()">Save</button>
+                        }
+                        <button matButton type="button" (click)="resetForm()">Start over</button>
+                    </div>
                 </form>
             </mat-card-content>
         </mat-card>
 
-        <mat-card>
+        <mat-card appearance="outlined">
+            <mat-card-header>
+                <mat-card-title>Saved salaries</mat-card-title>
+                <mat-card-subtitle>Tick two to compare</mat-card-subtitle>
+            </mat-card-header>
             <mat-card-content>
-                <table mat-table [dataSource]="savedCalculations()" class="w-full">
-                    <ng-container matColumnDef="description">
-                        <th mat-header-cell *matHeaderCellDef>Description</th>
-                        <td mat-cell *matCellDef="let saved">{{ saved.description }}</td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="createdAtUtc">
-                        <th mat-header-cell *matHeaderCellDef>Saved On</th>
-                        <td mat-cell *matCellDef="let saved">{{ saved.createdAtUtc | date:'short' }}</td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="actions">
-                        <th mat-header-cell *matHeaderCellDef class="w-24"></th>
-                        <td mat-cell *matCellDef="let saved">
-                            <button matIconButton type="button" aria-label="Load this calculation"
-                                (click)="useSavedCalculation(saved)">
-                                <mat-icon>play_arrow</mat-icon>
-                            </button>
-
-                            <button matIconButton type="button" aria-label="More actions"
-                                [matMenuTriggerFor]="savedMenu">
-                                <mat-icon>more_vert</mat-icon>
-                            </button>
-
-                            <mat-menu #savedMenu="matMenu">
-                                <button mat-menu-item type="button" (click)="editDescription(saved)">
-                                    <mat-icon>edit</mat-icon>
-                                    <span>Edit description</span>
-                                </button>
-
-                                <!-- Nothing to save onto the entry until a calculation has been run. -->
-                                <button mat-menu-item type="button" [disabled]="salaryResult() === null"
-                                    (click)="updateWithCurrent(saved)">
-                                    <mat-icon>save</mat-icon>
-                                    <span>Update with current calculation</span>
-                                </button>
-
-                                <button mat-menu-item type="button" (click)="deleteCalculation(saved)">
-                                    <mat-icon>delete</mat-icon>
-                                    <span>Delete</span>
-                                </button>
-                            </mat-menu>
-                        </td>
-                    </ng-container>
-
-                    <tr mat-header-row *matHeaderRowDef="savedColumns"></tr>
-                    <tr mat-row *matRowDef="let row; columns: savedColumns"></tr>
-                </table>
-
-                @if (savedCalculations().length === 0) {
-                <p class="p-4 text-on-surface-variant">No saved calculations yet.</p>
+                @if (data.salaries().length === 0) {
+                <p class="muted">Nothing saved yet. Saved salaries stay on this device and power your budgets.</p>
                 }
+                <ul class="saved-list">
+                    @for (saved of data.salaries(); track saved.id) {
+                    <li [class.active]="saved.id === loadedId()">
+                        <mat-checkbox [checked]="compareIds().includes(saved.id)" (change)="toggleCompare(saved.id, $event.checked)"
+                            [aria-label]="'Compare ' + saved.name"></mat-checkbox>
+                        <button type="button" class="saved-name" (click)="load(saved)">
+                            <span>{{ saved.name }}</span>
+                            @if (data.salaryResults().get(saved.id); as r) {
+                            <span class="muted text-sm">{{ r.netPerPaycheck | currency }} take-home per check</span>
+                            }
+                        </button>
+                        <button matIconButton type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="'More actions for ' + saved.name">
+                            <mat-icon>more_vert</mat-icon>
+                        </button>
+                        <mat-menu #menu="matMenu">
+                            <button mat-menu-item type="button" (click)="load(saved)"><mat-icon>open_in_new</mat-icon><span>Open</span></button>
+                            <button mat-menu-item type="button" (click)="rename(saved)"><mat-icon>edit</mat-icon><span>Rename</span></button>
+                            <button mat-menu-item type="button" (click)="duplicate(saved)"><mat-icon>content_copy</mat-icon><span>Duplicate</span></button>
+                            <a mat-menu-item routerLink="/budget-calculator" [queryParams]="{ salary: saved.id }"><mat-icon>payments</mat-icon><span>Budget with it</span></a>
+                            <button mat-menu-item type="button" (click)="remove(saved)"><mat-icon>delete</mat-icon><span>Delete</span></button>
+                        </mat-menu>
+                    </li>
+                    }
+                </ul>
             </mat-card-content>
         </mat-card>
     </div>
 
-    <div class="col-span-12 md:col-span-9 flex flex-col gap-4">
-        @if (salaryResult(); as result) {
-        <mat-card>
-            <mat-card-header>
-                <mat-card-title>Summary</mat-card-title>
-            </mat-card-header>
+    <div class="col-span-12 lg:col-span-8 flex flex-col gap-4">
+        @if (result(); as r) {
+        <section class="stat-grid" aria-label="Summary">
+            <div class="stat">
+                <span class="stat-label">Take-home · {{ frequencyLabel().toLowerCase() }}</span>
+                <span class="stat-value">{{ r.netPerPaycheck | currency }}</span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Take-home · per month</span>
+                <span class="stat-value">{{ r.netYearly / 12 | currency }}</span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Effective tax rate</span>
+                <span class="stat-value">{{ r.effectiveRate | number:'1.1-1' }}%</span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Marginal tax rate</span>
+                <span class="stat-value">{{ r.marginal.total | number:'1.1-2' }}%</span>
+                <span class="stat-note">Fed {{ r.marginal.federal | number:'1.0-2' }}% · State {{ r.marginal.state | number:'1.0-2' }}% · FICA {{ r.marginal.fica | number:'1.0-2' }}%</span>
+            </div>
+        </section>
+
+        @if (chart().length) {
+        <mat-card appearance="outlined">
+            <mat-card-header><mat-card-title>Where each paycheck goes</mat-card-title></mat-card-header>
             <mat-card-content>
-                <p class="text-sm text-on-surface-variant mb-4">
-                    These figures are your actual annual tax liability — computed from IRS tax brackets — spread evenly
-                    across each pay period. This is a more accurate measure of what you will truly owe in taxes than a
-                    paycheck withholding estimate (e.g. from ADP or your employer's payroll system), which only
-                    approximates your liability and gets trued up as a refund or balance due when you file your return.
-                </p>
-                <table mat-table [dataSource]="summaryRows()" class="w-full">
-                    <ng-container matColumnDef="category">
-                        <th mat-header-cell *matHeaderCellDef>Category</th>
-                        <td mat-cell *matCellDef="let row">{{ row.category }}</td>
-                        <td mat-footer-cell *matFooterCellDef class="font-bold">Net Pay</td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="yearly">
-                        <th mat-header-cell *matHeaderCellDef>Yearly</th>
-                        <td mat-cell *matCellDef="let row">{{ row.yearly | currency }}</td>
-                        <td mat-footer-cell *matFooterCellDef class="font-bold">
-                            {{ result.netYearlyPay | currency }}
-                        </td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="perPeriod">
-                        <th mat-header-cell *matHeaderCellDef>
-                            Per {{ payFrequencyLabel(result.payFrequency) }} Paycheck
-                        </th>
-                        <td mat-cell *matCellDef="let row">{{ row.perPeriod | currency }}</td>
-                        <td mat-footer-cell *matFooterCellDef class="font-bold">
-                            {{ result.netPayPerPeriod | currency }}
-                        </td>
-                    </ng-container>
-
-                    <tr mat-header-row *matHeaderRowDef="summaryColumns"></tr>
-                    <tr mat-row *matRowDef="let row; columns: summaryColumns"></tr>
-                    <tr mat-footer-row *matFooterRowDef="summaryColumns"></tr>
-                </table>
+                <div class="bar" role="img" [attr.aria-label]="chartLabel()">
+                    @for (s of chart(); track s.label) {
+                    <div [class]="'bar-seg ' + s.className" [style.width.%]="s.percent"></div>
+                    }
+                </div>
+                <ul class="legend">
+                    @for (s of chart(); track s.label) {
+                    <li><span [class]="'swatch ' + s.className" aria-hidden="true"></span>{{ s.label }} <strong>{{ s.value / r.periodsPerYear | currency }}</strong> <span class="muted">({{ s.percent | number:'1.0-1' }}%)</span></li>
+                    }
+                </ul>
             </mat-card-content>
         </mat-card>
+        }
 
-        <mat-card>
+        <mat-card appearance="outlined">
             <mat-card-header>
-                <mat-card-title>Federal Tax Breakdown</mat-card-title>
+                <mat-card-title>Breakdown</mat-card-title>
+                <mat-card-subtitle>{{ r.jurisdiction.name }} · {{ r.taxYear }} tax tables</mat-card-subtitle>
             </mat-card-header>
             <mat-card-content>
-                @if (result.federalBracketBreakdown.length > 0) {
-                <table mat-table [dataSource]="result.federalBracketBreakdown" class="w-full">
-                    <ng-container matColumnDef="bracket">
-                        <th mat-header-cell *matHeaderCellDef>Bracket</th>
-                        <td mat-cell *matCellDef="let bracket">
-                            {{ bracket.minIncome | currency:'':'symbol':'1.0-0' }} -
-                            {{ bracket.maxIncome !== null ? (bracket.maxIncome | currency:'':'symbol':'1.0-0') : 'and up' }}
-                        </td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="rate">
-                        <th mat-header-cell *matHeaderCellDef>Rate</th>
-                        <td mat-cell *matCellDef="let bracket">{{ bracket.rate }}%</td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="taxableAmount">
-                        <th mat-header-cell *matHeaderCellDef>Taxable Amount</th>
-                        <td mat-cell *matCellDef="let bracket">{{ bracket.taxableAmountInBracket | currency }}</td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="tax">
-                        <th mat-header-cell *matHeaderCellDef>Tax</th>
-                        <td mat-cell *matCellDef="let bracket">{{ bracket.taxForBracket | currency }}</td>
-                    </ng-container>
-
-                    <tr mat-header-row *matHeaderRowDef="breakdownColumns"></tr>
-                    <tr mat-row *matRowDef="let row; columns: breakdownColumns"></tr>
+                <table class="data-table">
+                    <caption class="sr-only">Pay breakdown per paycheck and per year</caption>
+                    <thead><tr><th scope="col"></th><th scope="col" class="num">Per paycheck</th><th scope="col" class="num">Per year</th></tr></thead>
+                    <tbody>
+                        @for (line of r.lines; track line.key) {
+                        <tr [class.total-row]="line.kind === 'net' || line.kind === 'gross'">
+                            <th scope="row">{{ line.kind === 'tax' || line.kind === 'pretax' || line.kind === 'posttax' ? '− ' : '' }}{{ line.label }}</th>
+                            <td class="num">{{ line.perPaycheck | currency }}</td>
+                            <td class="num">{{ line.yearly | currency }}</td>
+                        </tr>
+                        }
+                    </tbody>
                 </table>
-                } @else {
-                <p>No federal income tax applies (Puerto Rico wages are exempt from US federal income tax).</p>
+                @if (r.overtimeYearly > 0) {
+                <p class="muted text-sm mt-2">Includes {{ r.overtimeYearly | currency }} a year of overtime.</p>
                 }
+                <div class="flex flex-wrap gap-2 mt-4 no-print">
+                    <button matButton="outlined" type="button" (click)="exportCsv()"><mat-icon>download</mat-icon>CSV</button>
+                    <button matButton="outlined" type="button" (click)="print()"><mat-icon>print</mat-icon>Print / PDF</button>
+                </div>
             </mat-card-content>
         </mat-card>
 
-        <mat-card>
-            <mat-card-header>
-                <mat-card-title>State Tax Breakdown</mat-card-title>
-            </mat-card-header>
+        <mat-accordion multi>
+            <mat-expansion-panel>
+                <mat-expansion-panel-header><mat-panel-title>How the tax was worked out</mat-panel-title></mat-expansion-panel-header>
+                <dl class="facts">
+                    <dt>Federal taxable income</dt><dd>{{ r.federalTaxableIncome | currency }}@if (!r.federalApplies) { (not taxed: Puerto Rico-source income) }</dd>
+                    <dt>{{ r.jurisdiction.name }} taxable income</dt><dd>{{ r.stateTaxableIncome | currency }}</dd>
+                    @if (r.stateCredit > 0) { <dt>{{ r.jurisdiction.name }} personal credit</dt><dd>− {{ r.stateCredit | currency }}</dd> }
+                    <dt>Social Security & Medicare wages</dt><dd>{{ r.ficaWages | currency }}</dd>
+                    @if (r.additionalMedicare > 0) { <dt>Additional Medicare (0.9%)</dt><dd>{{ r.additionalMedicare | currency }}</dd> }
+                </dl>
+                <div class="grid gap-4 md:grid-cols-2 mt-4">
+                    @for (table of [{ title: 'Federal', rows: r.federalRows }, { title: r.jurisdiction.name, rows: r.stateRows }]; track table.title) {
+                    <div>
+                        <h3 class="section-title">{{ table.title }}</h3>
+                        @if (table.rows.length) {
+                        <table class="data-table">
+                            <thead><tr><th scope="col">Bracket</th><th scope="col" class="num">Rate</th><th scope="col" class="num">Taxed</th><th scope="col" class="num">Tax</th></tr></thead>
+                            <tbody>
+                                @for (row of table.rows; track row.from) {
+                                <tr>
+                                    <td>{{ row.from | currency:'USD':'symbol':'1.0-0' }}@if (row.to !== null) {–{{ row.to | currency:'USD':'symbol':'1.0-0' }}} @else {+}</td>
+                                    <td class="num">{{ row.rate | number:'1.0-2' }}%</td>
+                                    <td class="num">{{ row.amountInBracket | currency:'USD':'symbol':'1.0-0' }}</td>
+                                    <td class="num">{{ row.tax | currency }}</td>
+                                </tr>
+                                }
+                            </tbody>
+                        </table>
+                        } @else {
+                        <p class="muted">No income tax.</p>
+                        }
+                    </div>
+                    }
+                </div>
+            </mat-expansion-panel>
+        </mat-accordion>
+
+        @if (r.notices.length) {
+        <aside class="notice" aria-label="What this estimate leaves out">
+            <strong>Good to know</strong>
+            <ul>
+                @for (n of r.notices; track n) { <li>{{ n }}</li> }
+            </ul>
+        </aside>
+        }
+        }
+
+        @if (compared().length === 2) {
+        <mat-card appearance="outlined">
+            <mat-card-header><mat-card-title>Compare</mat-card-title></mat-card-header>
             <mat-card-content>
-                <table mat-table [dataSource]="result.stateBracketBreakdown" class="w-full">
-                    <ng-container matColumnDef="bracket">
-                        <th mat-header-cell *matHeaderCellDef>Bracket</th>
-                        <td mat-cell *matCellDef="let bracket">
-                            {{ bracket.minIncome | currency:'':'symbol':'1.0-0' }} -
-                            {{ bracket.maxIncome !== null ? (bracket.maxIncome | currency:'':'symbol':'1.0-0') : 'and up' }}
-                        </td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="rate">
-                        <th mat-header-cell *matHeaderCellDef>Rate</th>
-                        <td mat-cell *matCellDef="let bracket">{{ bracket.rate }}%</td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="taxableAmount">
-                        <th mat-header-cell *matHeaderCellDef>Taxable Amount</th>
-                        <td mat-cell *matCellDef="let bracket">{{ bracket.taxableAmountInBracket | currency }}</td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="tax">
-                        <th mat-header-cell *matHeaderCellDef>Tax</th>
-                        <td mat-cell *matCellDef="let bracket">{{ bracket.taxForBracket | currency }}</td>
-                    </ng-container>
-
-                    <tr mat-header-row *matHeaderRowDef="breakdownColumns"></tr>
-                    <tr mat-row *matRowDef="let row; columns: breakdownColumns"></tr>
+                <table class="data-table">
+                    <caption class="sr-only">Comparison of two saved salaries</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col"></th>
+                            <th scope="col" class="num">{{ compared()[0].saved.name }}</th>
+                            <th scope="col" class="num">{{ compared()[1].saved.name }}</th>
+                            <th scope="col" class="num">Difference</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (row of compareRows(); track row.label) {
+                        <tr>
+                            <th scope="row">{{ row.label }}</th>
+                            <td class="num">{{ row.a | currency }}</td>
+                            <td class="num">{{ row.b | currency }}</td>
+                            <td class="num" [class.pos]="row.diff > 0" [class.neg]="row.diff < 0">{{ row.diff > 0 ? '+' : '' }}{{ row.diff | currency }}</td>
+                        </tr>
+                        }
+                    </tbody>
                 </table>
-
-                @if (result.stateBracketBreakdown.length === 0) {
-                <p class="p-4 text-on-surface-variant">No state income tax applies.</p>
-                }
-            </mat-card-content>
-        </mat-card>
-        } @else {
-        <mat-card>
-            <mat-card-content>
-                <p>Fill out the form and calculate to see a salary breakdown.</p>
             </mat-card-content>
         </mat-card>
         }

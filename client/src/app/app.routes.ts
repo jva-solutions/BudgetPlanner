@@ -1,35 +1,32 @@
 import { Routes } from '@angular/router';
-import { BudgetComponent } from './budget-calculator/budget.component';
 import { HomeComponent } from './home/home.component';
-import { AmortizationCalculatorComponent } from './amortization-calculator/amortization-calculator.component';
-import { TaxBracketsComponent } from './tax-brackets/tax-brackets.component';
-import { SalaryCalculatorComponent } from './salary-calculator/salary-calculator.component';
 
 export const routes: Routes = [
+    { path: '', title: 'Budget Planner', component: HomeComponent },
     {
-        path:'',
-        title: 'Home',
-        component: HomeComponent
+        path: 'salary-calculator',
+        title: 'Salary calculator · Budget Planner',
+        loadComponent: () => import('./salary-calculator/salary-calculator.component').then(m => m.SalaryCalculatorComponent),
     },
     {
-        path:'amortization-calculator',
-        title: 'Amortization Calculator',
-        component: AmortizationCalculatorComponent
+        path: 'budget-calculator',
+        title: 'Budget · Budget Planner',
+        loadComponent: () => import('./budget-calculator/budget.component').then(m => m.BudgetComponent),
     },
     {
-        path:'tax-brackets',
-        title: 'Tax Brackets',
-        component: TaxBracketsComponent
+        path: 'amortization-calculator',
+        title: 'Loan calculator · Budget Planner',
+        loadComponent: () => import('./amortization-calculator/amortization-calculator.component').then(m => m.AmortizationCalculatorComponent),
     },
     {
-        path:'budget-calculator',
-        title: 'Budget Calculator',
-        component: BudgetComponent
+        path: 'tax-brackets',
+        title: 'Tax brackets · Budget Planner',
+        loadComponent: () => import('./tax-brackets/tax-brackets.component').then(m => m.TaxBracketsComponent),
     },
     {
-        path:'salary-calculator',
-        title: 'Salary Calculator',
-        component: SalaryCalculatorComponent
-    }
-
+        path: 'data',
+        title: 'Your data & privacy · Budget Planner',
+        loadComponent: () => import('./data/data.component').then(m => m.DataComponent),
+    },
+    { path: '**', redirectTo: '' },
 ];

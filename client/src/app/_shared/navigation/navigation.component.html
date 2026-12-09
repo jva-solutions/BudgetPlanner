@@ -1,40 +1,41 @@
-<mat-sidenav-container class="h-dvh w-dvw">
-    <mat-sidenav class="flex gap-3" mode="side" fixedInViewport [(opened)]="layoutService.isSidenavOpen">
-        <span class="flex flex-col text-md text-center items-center">Budget Calculator</span>
-        <mat-nav-list>
-            @for (navGroup of navGroups; track navGroup.label) {
-            <div mat-subheader>{{navGroup.label}}</div>
-            @for (itemList of navGroup.items; track itemList.label) {
-            <mat-list-item [routerLink]="itemList.routerLink"  [routerLinkActiveOptions]="{exact: true}" routerLinkActive="active">
-                <mat-icon matListItemIcon>{{itemList.icon}}</mat-icon>
-                <div matListItemTitle>{{itemList.label}}</div>
-            </mat-list-item>
-
+<a class="skip-link" href="#main">Skip to content</a>
+<mat-sidenav-container class="app-shell">
+    <mat-sidenav class="app-sidenav no-print" [mode]="isWide() ? 'side' : 'over'" [opened]="isWide() || layout.isSidenavOpen()"
+        (closed)="layout.isSidenavOpen.set(false)">
+        <div class="brand">
+            <span class="brand-mark" aria-hidden="true">$</span>
+            <span class="brand-name">Budget Planner</span>
+        </div>
+        <mat-nav-list aria-label="Main">
+            @for (item of items; track item.link) {
+            <a mat-list-item [routerLink]="item.link" routerLinkActive #rla="routerLinkActive" [activated]="rla.isActive"
+                [routerLinkActiveOptions]="{ exact: item.link === '/' }" [attr.aria-current]="rla.isActive ? 'page' : null" (click)="navigated()">
+                <mat-icon matListItemIcon aria-hidden="true">{{ item.icon }}</mat-icon>
+                <span matListItemTitle>{{ item.label }}</span>
+            </a>
             }
-
-            }
-
         </mat-nav-list>
-        <div class="absolute bottom-0 flex flex-col items-center" >
-                    <button matFab extended (click)="this.layoutService.toggleDarkTheme()">
-            <mat-icon>{{this.layoutService.isDarkTheme() ? 'dark_mode' : 'light_mode'}}</mat-icon>
-            Change Theme
-        </button>
-        </div>
-
     </mat-sidenav>
-    <mat-sidenav-content fullscreen>
-        <mat-toolbar class="flex gap-3 mb-2 mat-shadow-2">
-            <button matMiniFab (click)="layoutService.toggleSidenav()">
-                <mat-icon>menu</mat-icon>
+    <mat-sidenav-content>
+        <mat-toolbar class="app-toolbar no-print">
+            @if (!isWide()) {
+            <button matIconButton type="button" (click)="layout.toggleSidenav()" aria-label="Open menu"><mat-icon>menu</mat-icon></button>
+            <span class="brand-name">Budget Planner</span>
+            }
+            <span class="grow"></span>
+            <button matIconButton type="button" (click)="layout.cycleTheme()" [attr.aria-label]="themeLabel()" [matTooltip]="themeLabel()">
+                <mat-icon>{{ themeIcon() }}</mat-icon>
             </button>
-            <span class="text-lg text-center align-middle">Budget Calculator</span>
         </mat-toolbar>
-        <div class="flex flex-col m-4">
+        @if (data.error(); as error) {
+        <p class="notice m-4" role="alert">{{ error }}</p>
+        }
+        <main id="main" class="app-main" tabindex="-1">
             <ng-content></ng-content>
-        </div>
-
+        </main>
+        <footer class="app-footer no-print">
+            Estimates only, not financial or tax advice. Your data never leaves this device. ·
+            <a href="https://github.com/jva-solutions/BudgetPlanner" target="_blank" rel="noopener">Source code</a>
+        </footer>
     </mat-sidenav-content>
-
-
 </mat-sidenav-container>

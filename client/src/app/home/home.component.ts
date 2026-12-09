@@ -1,49 +1,30 @@
-import { Component, OnInit, signal, WritableSignal } from '@angular/core';
-import { RouterLink } from "@angular/router";
-import {MatCardModule} from '@angular/material/card';
-import {MatIconModule} from '@angular/material/icon';
+import { Component, inject } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
+import { AppDataService } from '../_core/_services/appData.service';
 
-interface ICards {
+interface Tool {
     title: string;
     detail: string;
     link: string;
-    icon?: string;
+    icon: string;
 }
 
 @Component({
-    standalone: true,
-    imports: [RouterLink, MatCardModule, MatIconModule],
     selector: 'app-home',
-    templateUrl: 'home.component.html',
-    styleUrls: ['./home.component.scss']
+    imports: [RouterLink, MatCardModule, MatIconModule, CurrencyPipe],
+    templateUrl: './home.component.html',
 })
+export class HomeComponent {
+    data = inject(AppDataService);
 
-export class HomeComponent implements OnInit {
-    cards: WritableSignal<ICards[]> = signal<ICards[]>([
-        {
-            title: 'Amortization Calculator',
-            detail: 'Calculate your loan payments and interest over time.',
-            link: 'amortization-calculator',
-            icon: 'calculate'
-        },
-        {
-            title: 'Budget Calculator',
-            detail: 'Manage your budget and track your expenses.',
-            link: 'budget-calculator',
-            icon: 'payments'
-        },
-        {
-            title: 'Tax Brackets',
-            detail: 'View and understand your tax brackets.',
-            link: 'tax-brackets',
-            icon: 'business_center'
-        },
-    ]);
-
-
-    constructor() {
-
-     }
-
-    ngOnInit() { }
+    tools: Tool[] = [
+        { title: 'Salary calculator', detail: 'Start here: taxes, deductions and take-home pay for every paycheck.', link: '/salary-calculator', icon: 'account_balance_wallet' },
+        { title: 'Budget', detail: 'Plan bills and goals from a saved salary, per paycheck.', link: '/budget-calculator', icon: 'payments' },
+        { title: 'Loan calculator', detail: 'Payments, interest and payoff date, and whether a loan fits your budget.', link: '/amortization-calculator', icon: 'calculate' },
+        { title: 'Tax brackets', detail: 'Federal and state rates for all 50 states, DC and Puerto Rico.', link: '/tax-brackets', icon: 'account_balance' },
+        { title: 'Your data & privacy', detail: 'Back up, restore or delete what is saved on this device.', link: '/data', icon: 'shield' },
+    ];
 }

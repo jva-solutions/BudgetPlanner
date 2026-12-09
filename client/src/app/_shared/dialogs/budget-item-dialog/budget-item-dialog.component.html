@@ -1,0 +1,48 @@
+<h2 mat-dialog-title>{{ data.isNew ? 'Add item' : 'Edit item' }}</h2>
+
+<form (submit)="$event.preventDefault(); save()">
+    <mat-dialog-content class="flex flex-col gap-1">
+        <mat-form-field>
+            <mat-label>Name</mat-label>
+            <input matInput cdkFocusInitial [formField]="itemForm.name">
+            @if (itemForm.name().touched() && itemForm.name().invalid()) { <mat-error>Give it a name</mat-error> }
+        </mat-form-field>
+        <div class="grid grid-cols-2 gap-x-3">
+            <mat-form-field>
+                <mat-label>Amount</mat-label>
+                <span matTextPrefix>$&nbsp;</span>
+                <input matInput type="number" inputmode="decimal" step="0.01" [formField]="itemForm.amount">
+            </mat-form-field>
+            <mat-form-field>
+                <mat-label>How often</mat-label>
+                <mat-select [formField]="itemForm.frequency">
+                    @for (f of frequencies; track f.value) {
+                    <mat-option [value]="f.value">{{ f.label }}</mat-option>
+                    }
+                </mat-select>
+            </mat-form-field>
+        </div>
+        <mat-form-field>
+            <mat-label>Category</mat-label>
+            <input matInput [formField]="itemForm.category" [matAutocomplete]="auto">
+            <mat-autocomplete #auto="matAutocomplete">
+                @for (c of filteredCategories(); track c) {
+                <mat-option [value]="c">{{ c }}</mat-option>
+                }
+            </mat-autocomplete>
+            <mat-hint>Pick one or type your own</mat-hint>
+        </mat-form-field>
+        @if (model().frequency === 'Monthly') {
+        <mat-form-field>
+            <mat-label>Due day of the month</mat-label>
+            <input matInput type="number" inputmode="numeric" [formField]="itemForm.dueDay">
+            <mat-hint>1–31, or 0 if it has no due date</mat-hint>
+        </mat-form-field>
+        }
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end">
+        <button matButton type="button" mat-dialog-close>Cancel</button>
+        <button matButton="filled" type="submit" [disabled]="itemForm().invalid()">Save</button>
+    </mat-dialog-actions>
+</form>

@@ -1,0 +1,55 @@
+<h1 class="page-title">Your data & privacy</h1>
+
+<div class="grid gap-4 lg:grid-cols-2 items-start max-w-6xl">
+    <mat-card appearance="outlined">
+        <mat-card-header><mat-card-title>Privacy</mat-card-title></mat-card-header>
+        <mat-card-content class="prose-like">
+            <p><strong>Everything stays on this device.</strong> Your salaries, budgets and loans are saved in this browser's storage (IndexedDB). There are no accounts, no servers that receive your numbers, no ads and no cookies.</p>
+            <p>Clearing this site's data in your browser, or using a private window, removes what you saved. Download a backup if you want to keep it or move it to another device.</p>
+            <p>The app is open source, so anyone can check exactly what it does.</p>
+        </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+        <mat-card-header><mat-card-title>Back up and restore</mat-card-title></mat-card-header>
+        <mat-card-content>
+            <p class="mb-3">On this device: {{ data.salaries().length }} salaries, {{ data.budgets().length }} budgets, {{ data.loans().length }} loans.</p>
+            <div class="flex flex-wrap gap-2 mb-4">
+                <button matButton="filled" type="button" (click)="exportJson()"><mat-icon>download</mat-icon>Download backup (JSON)</button>
+            </div>
+
+            <fieldset class="mb-2">
+                <legend class="text-sm font-medium">When restoring a backup</legend>
+                <mat-radio-group [(ngModel)]="importMode" class="flex flex-col" aria-label="Restore mode">
+                    <mat-radio-button value="merge">Add to what's here (same items are updated)</mat-radio-button>
+                    <mat-radio-button value="replace">Replace everything here</mat-radio-button>
+                </mat-radio-group>
+            </fieldset>
+            <input #file type="file" accept="application/json,.json" class="sr-only" (change)="importFile($event)" aria-label="Backup file">
+            <button matButton="outlined" type="button" (click)="file.click()"><mat-icon>upload</mat-icon>Restore from backup</button>
+
+            @if (message(); as m) {
+            <p class="mt-3" [class.neg]="m.error" role="status">{{ m.text }}</p>
+            }
+
+            <hr class="my-4 divider">
+            <button matButton type="button" class="danger" (click)="deleteAll()"><mat-icon>delete_forever</mat-icon>Delete all data on this device</button>
+        </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+        <mat-card-header><mat-card-title>Not financial or tax advice</mat-card-title></mat-card-header>
+        <mat-card-content class="prose-like">
+            <p>Results are estimates for planning. They use published tax tables and leave out things such as local taxes, credits, itemized deductions and state payroll programs; each result lists what it leaves out. Your actual paycheck withholding and tax bill can differ.</p>
+            <p>Tax tables are checked by hand once a year. Each table shows its source and the date it was checked on the Tax brackets page.</p>
+        </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+        <mat-card-header><mat-card-title>Support the project</mat-card-title></mat-card-header>
+        <mat-card-content class="prose-like">
+            <p>This app is free and open source. Donations help cover hosting and the yearly Apple developer fee for the iPhone app.</p>
+            <a matButton="outlined" href="https://github.com/sponsors/MrCoCo06" target="_blank" rel="noopener"><mat-icon>favorite</mat-icon>Sponsor on GitHub</a>
+        </mat-card-content>
+    </mat-card>
+</div>

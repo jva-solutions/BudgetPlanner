@@ -1,0 +1,31 @@
+<h2 mat-dialog-title>{{ data.isNew ? 'Add savings goal' : 'Edit savings goal' }}</h2>
+
+<form (submit)="$event.preventDefault(); save()">
+    <mat-dialog-content class="flex flex-col gap-1">
+        <mat-form-field>
+            <mat-label>Goal</mat-label>
+            <input matInput cdkFocusInitial [formField]="goalForm.name" placeholder="Emergency fund, trip, car...">
+        </mat-form-field>
+        <div class="grid grid-cols-2 gap-x-3">
+            <mat-form-field>
+                <mat-label>Target</mat-label>
+                <span matTextPrefix>$&nbsp;</span>
+                <input matInput type="number" inputmode="decimal" [formField]="goalForm.target">
+            </mat-form-field>
+            <mat-form-field>
+                <mat-label>Saved so far</mat-label>
+                <span matTextPrefix>$&nbsp;</span>
+                <input matInput type="number" inputmode="decimal" [formField]="goalForm.saved">
+            </mat-form-field>
+        </div>
+        <mat-form-field>
+            <mat-label>Reach it by</mat-label>
+            <input matInput type="date" [formField]="goalForm.targetDate">
+        </mat-form-field>
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end">
+        <button matButton type="button" mat-dialog-close>Cancel</button>
+        <button matButton="filled" type="submit" [disabled]="goalForm().invalid()">Save</button>
+    </mat-dialog-actions>
+</form>

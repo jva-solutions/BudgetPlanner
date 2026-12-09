@@ -1,286 +1,235 @@
-@if (savedSalaries().length === 0) {
-<div class="flex justify-center">
-    <mat-card class="max-w-lg w-full">
-        <mat-card-header>
-            <mat-card-title>Calculate a salary first</mat-card-title>
-        </mat-card-header>
-        <mat-card-content class="flex flex-col gap-4">
-            <p>
-                The budget calculator works against a saved salary, so it knows your net pay and
-                how often you are paid. Head to the salary calculator, run a calculation, and tick
-                <em>Save this calculation</em> before coming back.
-            </p>
-            <div>
-                <button matButton="filled" routerLink="/salary-calculator">
-                    <mat-icon>account_balance_wallet</mat-icon>
-                    Go to Salary Calculator
-                </button>
-            </div>
-        </mat-card-content>
-    </mat-card>
-</div>
+<h1 class="page-title">Budget</h1>
+<p class="page-intro">Plan your spending around your real take-home pay. Each bill can repeat on its own schedule, and everything is shown per paycheck.</p>
+
+@if (!data.loaded()) {
+<p class="muted">Loading…</p>
+} @else if (data.salaries().length === 0) {
+<mat-card appearance="outlined" class="max-w-xl">
+    <mat-card-content>
+        <p>A budget starts from a saved salary, so it knows your take-home pay and how often you're paid.</p>
+        <a matButton="filled" routerLink="/salary-calculator">Work out and save a salary</a>
+    </mat-card-content>
+</mat-card>
 } @else {
+<div class="flex flex-wrap items-center gap-3 mb-2 no-print">
+    <mat-form-field class="min-w-64">
+        <mat-label>Salary</mat-label>
+        <mat-select [value]="salaryId()" (selectionChange)="selectSalary($event.value)">
+            @for (s of data.salaries(); track s.id) {
+            <mat-option [value]="s.id">{{ s.name }}</mat-option>
+            }
+        </mat-select>
+    </mat-form-field>
+    @if (budgets().length) {
+    <mat-form-field class="min-w-56">
+        <mat-label>Budget</mat-label>
+        <mat-select [value]="budgetId()" (selectionChange)="budgetId.set($event.value)">
+            @for (b of budgets(); track b.id) {
+            <mat-option [value]="b.id">{{ b.name }}</mat-option>
+            }
+        </mat-select>
+    </mat-form-field>
+    }
+    <button matButton="outlined" type="button" (click)="newBudget()"><mat-icon>add</mat-icon>New budget</button>
+    @if (budget()) {
+    <button matIconButton type="button" [matMenuTriggerFor]="budgetMenu" aria-label="More budget actions"><mat-icon>more_vert</mat-icon></button>
+    <mat-menu #budgetMenu="matMenu">
+        <button mat-menu-item type="button" (click)="renameBudget()"><mat-icon>edit</mat-icon><span>Rename</span></button>
+        <button mat-menu-item type="button" (click)="newBudget(true)"><mat-icon>content_copy</mat-icon><span>Make a copy</span></button>
+        <button mat-menu-item type="button" (click)="exportCsv()"><mat-icon>download</mat-icon><span>Download CSV</span></button>
+        <button mat-menu-item type="button" (click)="print()"><mat-icon>print</mat-icon><span>Print / PDF</span></button>
+        <button mat-menu-item type="button" (click)="deleteBudget()"><mat-icon>delete</mat-icon><span>Delete</span></button>
+    </mat-menu>
+    }
+</div>
+
+@if (!budget()) {
+<mat-card appearance="outlined" class="max-w-xl">
+    <mat-card-content>
+        <p>No budget for <strong>{{ salary()?.name }}</strong> yet. You can keep several, for example "Now" and "After the move".</p>
+        <button matButton="filled" type="button" (click)="newBudget()">Create a budget</button>
+    </mat-card-content>
+</mat-card>
+} @else {
+@if (summary(); as s) {
+<h2 class="print-only">{{ budget()!.name }} · {{ salary()?.name }}</h2>
+<section class="stat-grid mb-4" aria-label="Budget summary">
+    <div class="stat">
+        <span class="stat-label">Take-home · {{ payLabel() }}</span>
+        <span class="stat-value">{{ s.netPerPaycheck | currency }}</span>
+    </div>
+    <div class="stat">
+        <span class="stat-label">Set aside per paycheck</span>
+        <span class="stat-value">{{ s.totalPerPaycheck | currency }}</span>
+        <span class="stat-note">{{ s.percentOfNet | number:'1.0-1' }}% of take-home</span>
+    </div>
+    <div class="stat" [class.stat-bad]="s.leftPerPaycheck < 0">
+        <span class="stat-label">{{ s.leftPerPaycheck < 0 ? 'Short per paycheck' : 'Left per paycheck' }}</span>
+        <span class="stat-value">{{ s.leftPerPaycheck | currency }}</span>
+        <span class="stat-note">{{ s.leftMonthly | currency }} a month</span>
+    </div>
+    <div class="stat">
+        <span class="stat-label">Spending per month</span>
+        <span class="stat-value">{{ s.totalMonthly | currency }}</span>
+        @if (s.excludedCount) { <span class="stat-note">{{ s.excludedCount }} item(s) switched off: {{ s.excludedMonthly | currency }}/mo</span> }
+    </div>
+</section>
+
 <div class="grid grid-cols-12 gap-4 items-start">
-    <div class="col-span-12 md:col-span-4 flex flex-col gap-4">
-        <mat-card>
-            <mat-card-content>
-                <mat-form-field class="w-full">
-                    <mat-label>Salary to budget against:</mat-label>
-                    <mat-select [value]="selectedSalaryId()"
-                        (valueChange)="onSalarySelected($event)">
-                        @for (salary of savedSalaries(); track salary.id) {
-                        <mat-option [value]="salary.id">{{ salaryOptionLabel(salary) }}</mat-option>
-                        }
-                    </mat-select>
-                </mat-form-field>
-
-                @if (summary(); as result) {
-                <p class="text-sm text-on-surface-variant mb-4">
-                    Net pay of {{ result.netYearlyPay | currency }} a year.
-                </p>
-                }
-
-                <mat-form-field class="w-full h-auto">
-                    <mat-label>Unexpected spendings:</mat-label>
-                    <input matInput type="number" min="0" max="100" step="1"
-                        [value]="unexpectedPercent()"
-                        (input)="setUnexpectedPercent($any($event.target).value)">
-                    <span matTextSuffix>%</span>
-                    <mat-hint class="text-xs">Share of the leftover you expect to lose to unplanned spending</mat-hint>
-                </mat-form-field>
-            </mat-card-content>
-        </mat-card>
-
-        <mat-card>
+    <div class="col-span-12 xl:col-span-8 flex flex-col gap-4">
+        <mat-card appearance="outlined">
             <mat-card-header>
-                <mat-card-title>Add an item</mat-card-title>
-                <mat-card-subtitle>Enter what it costs per month</mat-card-subtitle>
+                <mat-card-title>Bills and spending</mat-card-title>
             </mat-card-header>
             <mat-card-content>
-                <form class="flex flex-col gap-4" (submit)="onSubmit($event)">
-                    <mat-form-field class="w-full">
-                        <mat-label>Description:</mat-label>
-                        <input matInput [formField]="budgetItemForm.description">
-                    </mat-form-field>
-
-                    <mat-form-field class="w-full">
-                        <mat-label>Monthly amount:</mat-label>
-                        <span matTextPrefix>$&nbsp;</span>
-                        <input matInput type="number" step="0.01" [formField]="budgetItemForm.monthlyAmount">
-                    </mat-form-field>
-
-                    <button matButton="filled" type="submit" [disabled]="budgetItemForm().invalid()">
-                        Add Item
-                    </button>
-                </form>
+                @if (sortedItems().length === 0) {
+                <p class="muted">Add rent, groceries, subscriptions… Each item can be weekly, monthly, yearly and so on.</p>
+                } @else {
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <caption class="sr-only">Budget items</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col" class="no-print"><span class="sr-only">Included</span></th>
+                                <th scope="col">Item</th>
+                                <th scope="col">Category</th>
+                                <th scope="col" class="num">Amount</th>
+                                <th scope="col" class="num">Per month</th>
+                                <th scope="col" class="num">Per paycheck</th>
+                                <th scope="col" class="num">Due</th>
+                                <th scope="col" class="no-print"><span class="sr-only">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (item of sortedItems(); track item.id) {
+                            <tr [class.excluded]="!item.included">
+                                <td class="no-print"><mat-slide-toggle [checked]="item.included" (change)="toggleItem(item, $event.checked)" [aria-label]="'Include ' + item.name"></mat-slide-toggle></td>
+                                <th scope="row">{{ item.name }}</th>
+                                <td>{{ item.category }}</td>
+                                <td class="num">{{ item.amount | currency }} <span class="muted text-xs block">{{ frequencyLabels[item.frequency] }}</span></td>
+                                <td class="num">{{ monthly(item) | currency }}</td>
+                                <td class="num">{{ perPaycheck(item) | currency }}</td>
+                                <td class="num">{{ item.dueDay ? item.dueDay : '—' }}</td>
+                                <td class="no-print whitespace-nowrap">
+                                    <button matIconButton type="button" (click)="editItem(item)" [attr.aria-label]="'Edit ' + item.name"><mat-icon>edit</mat-icon></button>
+                                    <button matIconButton type="button" (click)="deleteItem(item)" [attr.aria-label]="'Delete ' + item.name"><mat-icon>delete</mat-icon></button>
+                                </td>
+                            </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                }
+                <button matButton="filled" type="button" class="mt-3 no-print" (click)="editItem()"><mat-icon>add</mat-icon>Add item</button>
             </mat-card-content>
         </mat-card>
 
-        <mat-card>
+        <mat-card appearance="outlined">
+            <mat-card-header>
+                <mat-card-title>Savings goals</mat-card-title>
+                <mat-card-subtitle>What to put aside each paycheck to get there on time</mat-card-subtitle>
+            </mat-card-header>
             <mat-card-content>
-                <table mat-table [dataSource]="items()" class="w-full">
-                    <ng-container matColumnDef="include">
-                        <th mat-header-cell *matHeaderCellDef class="w-12">Use</th>
-                        <td mat-cell *matCellDef="let item">
-                            <mat-checkbox [checked]="item.isIncluded"
-                                (change)="setItemIncluded(item, $event.checked)"
-                                [attr.aria-label]="'Include ' + item.description + ' in the calculation'">
-                            </mat-checkbox>
-                        </td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="description">
-                        <th mat-header-cell *matHeaderCellDef>Item</th>
-                        <td mat-cell *matCellDef="let item"
-                            [class.line-through]="!item.isIncluded"
-                            [class.opacity-50]="!item.isIncluded">{{ item.description }}</td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="monthlyAmount">
-                        <th mat-header-cell *matHeaderCellDef>Monthly</th>
-                        <td mat-cell *matCellDef="let item"
-                            [class.line-through]="!item.isIncluded"
-                            [class.opacity-50]="!item.isIncluded">{{ item.monthlyAmount | currency }}</td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="actions">
-                        <th mat-header-cell *matHeaderCellDef class="w-12"></th>
-                        <td mat-cell *matCellDef="let item">
-                            <button matIconButton type="button"
-                                [attr.aria-label]="'Actions for ' + item.description"
-                                [matMenuTriggerFor]="itemMenu">
-                                <mat-icon>more_vert</mat-icon>
-                            </button>
-
-                            <mat-menu #itemMenu="matMenu">
-                                <button mat-menu-item type="button" (click)="editItem(item)">
-                                    <mat-icon>edit</mat-icon>
-                                    <span>Edit item</span>
-                                </button>
-
-                                <button mat-menu-item type="button" (click)="deleteItem(item)">
-                                    <mat-icon>delete</mat-icon>
-                                    <span>Delete</span>
-                                </button>
-                            </mat-menu>
-                        </td>
-                    </ng-container>
-
-                    <tr mat-header-row *matHeaderRowDef="itemColumns"></tr>
-                    <tr mat-row *matRowDef="let row; columns: itemColumns"></tr>
-                </table>
-
-                @if (items().length === 0) {
-                <p class="p-4 text-on-surface-variant">No items yet. Add your first expense above.</p>
+                @if (budget()!.goals.length === 0) {
+                <p class="muted">No goals yet.</p>
+                } @else {
+                <ul class="goal-list">
+                    @for (goal of budget()!.goals; track goal.id) {
+                    <li [class.excluded]="!goal.included">
+                        <div class="flex items-center gap-2">
+                            <mat-slide-toggle class="no-print" [checked]="goal.included" (change)="toggleGoal(goal, $event.checked)" [aria-label]="'Include ' + goal.name"></mat-slide-toggle>
+                            <strong class="grow">{{ goal.name }}</strong>
+                            <button matIconButton type="button" class="no-print" (click)="editGoal(goal)" [attr.aria-label]="'Edit ' + goal.name"><mat-icon>edit</mat-icon></button>
+                            <button matIconButton type="button" class="no-print" (click)="deleteGoal(goal)" [attr.aria-label]="'Delete ' + goal.name"><mat-icon>delete</mat-icon></button>
+                        </div>
+                        <progress class="goal-progress" [max]="goal.target || 1" [value]="goal.saved" [attr.aria-label]="goal.name + ' progress'"></progress>
+                        <p class="text-sm">
+                            {{ goal.saved | currency:'USD':'symbol':'1.0-0' }} of {{ goal.target | currency:'USD':'symbol':'1.0-0' }} by {{ goal.targetDate | date:'mediumDate' }}
+                            @for (plan of s.goals; track plan.goal.id) {
+                            @if (plan.goal.id === goal.id) {
+                            · <strong>{{ plan.perPaycheck | currency }}</strong> per paycheck ({{ plan.paychecksLeft }} left)
+                            @if (plan.overdue) { <span class="neg"> · date has passed</span> }
+                            }
+                            }
+                        </p>
+                    </li>
+                    }
+                </ul>
                 }
+                <button matButton="outlined" type="button" class="mt-3 no-print" (click)="editGoal()"><mat-icon>savings</mat-icon>Add goal</button>
             </mat-card-content>
         </mat-card>
     </div>
 
-    <div class="col-span-12 md:col-span-8 flex flex-col gap-4">
-        @if (summary(); as result) {
-        <mat-card>
-            <mat-card-header>
-                <mat-card-title>Yearly Summary</mat-card-title>
-            </mat-card-header>
+    <div class="col-span-12 xl:col-span-4 flex flex-col gap-4">
+        @if (s.categories.length) {
+        <mat-card appearance="outlined">
+            <mat-card-header><mat-card-title>By category</mat-card-title></mat-card-header>
             <mat-card-content>
-                <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
-                    <div>
-                        <div class="text-sm text-on-surface-variant">Net pay</div>
-                        <div class="text-xl">{{ result.netYearlyPay | currency }}</div>
-                    </div>
-                    <div>
-                        <div class="text-sm text-on-surface-variant">Total budget</div>
-                        <div class="text-xl">{{ result.totalYearlyBudget | currency }}</div>
-                    </div>
-                    <div>
-                        <div class="text-sm text-on-surface-variant">
-                            {{ result.yearlySurplus >= 0 ? 'Left over' : 'Short by' }}
-                        </div>
-                        <div class="text-xl">{{ result.yearlySurplus | currency }}</div>
-                    </div>
-                    <div>
-                        <div class="text-sm text-on-surface-variant">
-                            Unexpected ({{ unexpectedPercent() }}%)
-                        </div>
-                        <div class="text-xl">{{ unexpectedAmount(result.yearlySurplus) | currency }}</div>
-                    </div>
-                    <div>
-                        <div class="text-sm text-on-surface-variant">Amount to save</div>
-                        <div class="text-xl">{{ amountToSave(result.yearlySurplus) | currency }}</div>
-                    </div>
-                </div>
-
-                <p class="text-sm text-on-surface-variant mt-4">
-                    Budget is {{ result.percentOfNetPay | number:'1.0-1' }}% of net pay.
-                </p>
-
-                <p class="text-sm text-on-surface-variant mt-4">
-                    {{ result.totalMonthlyBudget | currency }} a month across
-                    {{ items().length - result.excludedItemCount }}
-                    item{{ items().length - result.excludedItemCount === 1 ? '' : 's' }}.
-                    @if (result.excludedItemCount > 0) {
-                    <span class="block">
-                        {{ result.excludedItemCount }} item{{ result.excludedItemCount === 1 ? '' : 's' }}
-                        worth {{ result.excludedMonthlyTotal | currency }} a month
-                        {{ result.excludedItemCount === 1 ? 'is' : 'are' }} switched off and not counted.
-                    </span>
+                <ul class="category-bars">
+                    @for (c of s.categories; track c.category) {
+                    <li>
+                        <div class="flex justify-between text-sm"><span>{{ c.category }}</span><span class="tabular">{{ c.perPaycheck | currency }} <span class="muted">/ check</span></span></div>
+                        <div class="cat-track" aria-hidden="true"><div class="cat-fill" [style.width.%]="c.share"></div></div>
+                    </li>
+                    }
+                </ul>
+                @if (budget()!.customCategories.length) {
+                <p class="text-sm muted mt-3">Your categories:
+                    @for (c of budget()!.customCategories; track c) {
+                    <span class="chip">{{ c }} <button type="button" class="chip-x no-print" (click)="removeCategory(c)" [attr.aria-label]="'Remove category ' + c">×</button></span>
                     }
                 </p>
-            </mat-card-content>
-        </mat-card>
-
-        <mat-card>
-            <mat-card-header>
-                <mat-card-title>What to set aside each paycheck</mat-card-title>
-                <mat-card-subtitle>
-                    Every figure is the yearly total divided by that cadence's paychecks
-                </mat-card-subtitle>
-            </mat-card-header>
-            <mat-card-content>
-                <mat-tab-group [(selectedIndex)]="selectedTabIndex">
-                    @for (breakdown of result.breakdowns; track breakdown.payFrequency) {
-                    <mat-tab [label]="payFrequencyLabel(breakdown.payFrequency)">
-                        <div class="flex flex-col gap-4 pt-4">
-                            <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
-                                <div>
-                                    <div class="text-sm text-on-surface-variant">Net pay per paycheck</div>
-                                    <div class="text-lg">{{ breakdown.netPayPerPeriod | currency }}</div>
-                                </div>
-                                <div>
-                                    <div class="text-sm text-on-surface-variant">Set aside</div>
-                                    <div class="text-lg">{{ breakdown.totalSetAsidePerPeriod | currency }}</div>
-                                </div>
-                                <div>
-                                    <div class="text-sm text-on-surface-variant">
-                                        {{ breakdown.remainingPerPeriod >= 0 ? 'Left over' : 'Short by' }}
-                                    </div>
-                                    <div class="text-lg">{{ breakdown.remainingPerPeriod | currency }}</div>
-                                </div>
-                                <div>
-                                    <div class="text-sm text-on-surface-variant">
-                                        Unexpected ({{ unexpectedPercent() }}%)
-                                    </div>
-                                    <div class="text-lg">
-                                        {{ unexpectedAmount(breakdown.remainingPerPeriod) | currency }}
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="text-sm text-on-surface-variant">Amount to save</div>
-                                    <div class="text-lg">
-                                        {{ amountToSave(breakdown.remainingPerPeriod) | currency }}
-                                    </div>
-                                </div>
-                            </div>
-
-                            <p class="text-sm text-on-surface-variant">
-                                {{ breakdown.periodsPerYear }} paychecks a year.
-                                @if (breakdown.payFrequency === 'BiWeekly') {
-                                That is two more than semi-monthly, so each set-aside is smaller than
-                                half your monthly total — those two extra paychecks cover the gap.
-                                }
-                            </p>
-
-                            <table mat-table [dataSource]="breakdown.items" class="w-full">
-                                <ng-container matColumnDef="description">
-                                    <th mat-header-cell *matHeaderCellDef>Item</th>
-                                    <td mat-cell *matCellDef="let item">{{ item.description }}</td>
-                                    <td mat-footer-cell *matFooterCellDef class="font-bold">Total</td>
-                                </ng-container>
-
-                                <ng-container matColumnDef="monthlyAmount">
-                                    <th mat-header-cell *matHeaderCellDef>Monthly</th>
-                                    <td mat-cell *matCellDef="let item">{{ item.monthlyAmount | currency }}</td>
-                                    <td mat-footer-cell *matFooterCellDef class="font-bold">
-                                        {{ result.totalMonthlyBudget | currency }}
-                                    </td>
-                                </ng-container>
-
-                                <ng-container matColumnDef="amountPerPeriod">
-                                    <th mat-header-cell *matHeaderCellDef>Per paycheck</th>
-                                    <td mat-cell *matCellDef="let item">{{ item.amountPerPeriod | currency }}</td>
-                                    <td mat-footer-cell *matFooterCellDef class="font-bold">
-                                        {{ breakdown.totalSetAsidePerPeriod | currency }}
-                                    </td>
-                                </ng-container>
-
-                                <tr mat-header-row *matHeaderRowDef="breakdownColumns"></tr>
-                                <tr mat-row *matRowDef="let row; columns: breakdownColumns"></tr>
-                                <tr mat-footer-row *matFooterRowDef="breakdownColumns"></tr>
-                            </table>
-
-                            @if (breakdown.items.length === 0) {
-                            <p class="p-4 text-on-surface-variant">
-                                Add an item to see what it costs per paycheck.
-                            </p>
-                            }
-                        </div>
-                    </mat-tab>
-                    }
-                </mat-tab-group>
+                }
             </mat-card-content>
         </mat-card>
         }
+
+        <mat-card appearance="outlined">
+            <mat-card-header>
+                <mat-card-title>Which paycheck pays which bill</mat-card-title>
+            </mat-card-header>
+            <mat-card-content>
+                <mat-form-field class="w-full no-print">
+                    <mat-label>Next payday</mat-label>
+                    <input matInput type="date" [ngModel]="budget()!.nextPayday ?? ''" (ngModelChange)="setPayday($event)" [min]="'2000-01-01'">
+                    <mat-hint>Add due days to monthly bills to plan them here</mat-hint>
+                </mat-form-field>
+                @if (paycheckPlan(); as plan) {
+                @if (!hasDueDays()) {
+                <p class="muted text-sm">No monthly bills with a due day yet.</p>
+                }
+                <ol class="paycheck-list">
+                    @for (p of plan.paychecks; track p.payday.getTime()) {
+                    <li>
+                        <div class="flex justify-between"><strong>{{ p.payday | date:'EEE, MMM d' }}</strong><span class="tabular">{{ plan.netPerPaycheck - p.billsTotal | currency }} left</span></div>
+                        @if (p.bills.length) {
+                        <ul class="text-sm">
+                            @for (bill of p.bills; track bill.item.id + bill.dueDate.getTime()) {
+                            <li class="flex justify-between"><span>{{ bill.item.name }} · due {{ bill.dueDate | date:'MMM d' }}</span><span class="tabular">{{ bill.item.amount | currency }}</span></li>
+                            }
+                        </ul>
+                        } @else {
+                        <p class="muted text-sm">No due bills</p>
+                        }
+                    </li>
+                    }
+                </ol>
+                @if (plan.uncovered.length) {
+                <p class="notice text-sm">Due before your next payday: @for (b of plan.uncovered; track b.item.id; let last = $last) { {{ b.item.name }} ({{ b.dueDate | date:'MMM d' }}){{ last ? '' : ', ' }} }. Pay these from money you already have.</p>
+                }
+                @if (plan.extraMonths.length) {
+                <p class="notice text-sm">
+                    <strong>Extra paycheck months:</strong>
+                    @for (m of plan.extraMonths; track m.month.getTime(); let last = $last) { {{ m.month | date:'MMMM y' }} ({{ m.paychecks }}){{ last ? '' : ', ' }} }.
+                    The per-paycheck figures spread monthly bills over all {{ periods() }} paychecks a year, so in a normal month they set aside a little less than the bills. The extra paycheck makes up the difference: don't treat it as spare money until your bills are covered.
+                </p>
+                }
+                }
+            </mat-card-content>
+        </mat-card>
     </div>
 </div>
+}
+}
 }

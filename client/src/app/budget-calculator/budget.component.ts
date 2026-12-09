@@ -1,196 +1,269 @@
-import { Component, inject, OnInit, signal, WritableSignal } from '@angular/core';
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
-import { form, FormField, min, required } from '@angular/forms/signals';
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTableModule } from '@angular/material/table';
 import { MatCardModule } from '@angular/material/card';
-import { MatTabsModule } from '@angular/material/tabs';
-import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDialog } from '@angular/material/dialog';
+import { AppDataService } from '../_core/_services/appData.service';
+import { Budget, BudgetItem, DEFAULT_CATEGORIES, extraPaycheckMonths, itemMonthly, itemYearly, parseIsoDate, planPaychecks, SavingsGoal, summarizeBudget, toIsoDate } from '../_core/_calc/budget';
+import { FREQUENCY_LABELS, PERIODS_PER_YEAR } from '../_core/_calc/frequencies';
+import { newId } from '../_core/_storage/records';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../_shared/dialogs/confirm-dialog/confirm-dialog.component';
-import { EditBudgetItemDialogComponent, EditBudgetItemDialogData } from '../_shared/dialogs/edit-budget-item-dialog/edit-budget-item-dialog.component';
-import { BudgetService } from '../_core/_services/budget.service';
-import { SalaryCalculatorService } from '../_core/_services/salaryCalculator.service';
-import { BudgetItem } from '../_core/_models/ApiResponse/budgetItem';
-import { BudgetSummary } from '../_core/_models/ApiResponse/budgetSummary';
-import { SalaryCalculationSummary } from '../_core/_models/ApiResponse/salaryCalculationSummary';
-
-interface BudgetItemFormValue {
-    description: string;
-    monthlyAmount: number;
-}
-
-const PAY_FREQUENCY_LABELS: Record<string, string> = {
-    Weekly: 'Weekly',
-    BiWeekly: 'Bi-Weekly',
-    SemiMonthly: 'Semi-Monthly',
-    Monthly: 'Monthly',
-    Annually: 'Annually'
-};
+import { EditDescriptionDialogComponent, EditDescriptionDialogData } from '../_shared/dialogs/edit-description-dialog/edit-description-dialog.component';
+import { BudgetItemDialogComponent, BudgetItemDialogData } from '../_shared/dialogs/budget-item-dialog/budget-item-dialog.component';
+import { GoalDialogComponent, GoalDialogData } from '../_shared/dialogs/goal-dialog/goal-dialog.component';
+import { downloadCsv, slug } from '../_shared/download';
 
 @Component({
-    standalone: true,
-    imports: [FormField, RouterLink, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTableModule, MatCardModule, MatTabsModule, MatCheckboxModule, MatMenuModule, CurrencyPipe, DecimalPipe],
     selector: 'app-budget',
-    styleUrls: ['./budget.component.scss'],
-    templateUrl: 'budget.component.html'
+    imports: [RouterLink, FormsModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatCardModule,
+        MatSlideToggleModule, MatMenuModule, CurrencyPipe, DatePipe, DecimalPipe],
+    templateUrl: './budget.component.html',
 })
+export class BudgetComponent {
+    private dialog = inject(MatDialog);
+    private route = inject(ActivatedRoute);
+    data = inject(AppDataService);
 
-export class BudgetComponent implements OnInit {
-    budgetService = inject(BudgetService);
-    salaryCalculatorService = inject(SalaryCalculatorService);
-    dialog = inject(MatDialog);
+    frequencyLabels = FREQUENCY_LABELS;
+    salaryId = signal<string | null>(null);
+    budgetId = signal<string | null>(null);
 
-    savedSalaries: WritableSignal<SalaryCalculationSummary[]> = signal([]);
-    selectedSalaryId: WritableSignal<number | null> = signal(null);
+    salary = computed(() => this.data.salaries().find(s => s.id === this.salaryId()) ?? null);
+    salaryResult = computed(() => this.salaryId() ? this.data.salaryResults().get(this.salaryId()!) ?? null : null);
+    budgets = computed(() => this.data.budgets().filter(b => b.salaryId === this.salaryId()));
+    budget = computed(() => this.budgets().find(b => b.id === this.budgetId()) ?? null);
+    payFrequency = computed(() => this.salary()?.inputs.payFrequency ?? 'BiWeekly');
+    periods = computed(() => PERIODS_PER_YEAR[this.payFrequency()]);
+    payLabel = computed(() => FREQUENCY_LABELS[this.payFrequency()].toLowerCase());
 
-    items: WritableSignal<BudgetItem[]> = signal([]);
-    summary: WritableSignal<BudgetSummary | null> = signal(null);
-
-    // Which frequency tab is showing. Set to the salary's own cadence once a summary loads,
-    // so the most relevant answer is the one on screen first.
-    selectedTabIndex: WritableSignal<number> = signal(0);
-
-    // A "what-if" dial rather than stored data: the share of whatever is left over that
-    // realistically leaks away on unplanned spending. Applied on the client so it recomputes
-    // instantly as you drag the number around.
-    unexpectedPercent: WritableSignal<number> = signal(10);
-
-    setUnexpectedPercent(value: string) {
-        const parsed = Number(value);
-        this.unexpectedPercent.set(Number.isFinite(parsed) ? Math.min(100, Math.max(0, parsed)) : 0);
-    }
-
-    /**
-     * Negative by design - this is money leaving the leftover. Only a positive leftover can be
-     * eaten into; if you are already over budget there is nothing left to lose.
-     */
-    unexpectedAmount(leftOver: number): number {
-        return leftOver > 0 ? -(leftOver * this.unexpectedPercent() / 100) : 0;
-    }
-
-    /** What is realistically left to save once unexpected spending is taken off. */
-    amountToSave(leftOver: number): number {
-        return leftOver + this.unexpectedAmount(leftOver);
-    }
-
-    itemColumns = ['include', 'description', 'monthlyAmount', 'actions'];
-    breakdownColumns = ['description', 'monthlyAmount', 'amountPerPeriod'];
-
-    budgetItemFormValue = signal<BudgetItemFormValue>({
-        description: '',
-        monthlyAmount: 0
+    summary = computed(() => {
+        const b = this.budget();
+        const r = this.salaryResult();
+        return b && r ? summarizeBudget(b, r.netYearly, this.payFrequency()) : null;
     });
-    budgetItemForm = form(this.budgetItemFormValue, path => {
-        required(path.description);
-        min(path.monthlyAmount, 0);
+    categories = computed(() => {
+        const custom = this.budget()?.customCategories ?? [];
+        const used = this.budget()?.items.map(i => i.category) ?? [];
+        return [...new Set([...DEFAULT_CATEGORIES, ...custom, ...used])];
     });
+    sortedItems = computed(() => [...(this.budget()?.items ?? [])].sort((a, b) =>
+        a.category.localeCompare(b.category) || itemMonthly(b) - itemMonthly(a)));
 
-    payFrequencyLabel(payFrequency: string): string {
-        return PAY_FREQUENCY_LABELS[payFrequency] ?? payFrequency;
-    }
-
-    salaryOptionLabel(salary: SalaryCalculationSummary): string {
-        return salary.description?.trim() ? salary.description : 'Untitled';
-    }
-
-    onSalarySelected(salaryCalculationId: number) {
-        this.selectedSalaryId.set(salaryCalculationId);
-        this.refresh();
-    }
-
-    onSubmit(event: Event) {
-        event.preventDefault();
-
-        const salaryCalculationId = this.selectedSalaryId();
-
-        if (salaryCalculationId === null || this.budgetItemForm().invalid()) {
-            return;
+    paycheckPlan = computed(() => {
+        const b = this.budget();
+        const r = this.salaryResult();
+        if (!b?.nextPayday || !r) {
+            return null;
         }
+        const first = parseIsoDate(b.nextPayday);
+        const plan = planPaychecks(b.items, first, this.payFrequency(), 2);
+        return {
+            ...plan,
+            netPerPaycheck: r.netPerPaycheck,
+            extraMonths: extraPaycheckMonths(first, this.payFrequency(), 12),
+        };
+    });
+    hasDueDays = computed(() => this.budget()?.items.some(i => i.included && i.frequency === 'Monthly' && i.dueDay) ?? false);
 
-        this.budgetService.addItem({
-            salaryCalculationId,
-            isIncluded: true,
-            ...this.budgetItemForm().value()
-        }).subscribe(() => {
-            this.budgetItemFormValue.set({ description: '', monthlyAmount: 0 });
-            this.refresh();
+    constructor() {
+        // Pick a salary: the one in the link, else the most recently used.
+        effect(() => {
+            const salaries = this.data.salaries();
+            const wanted = this.route.snapshot.queryParamMap.get('salary');
+            const current = this.salaryId();
+            if (current && salaries.some(s => s.id === current)) {
+                return;
+            }
+            this.salaryId.set(salaries.find(s => s.id === wanted)?.id ?? salaries[0]?.id ?? null);
+        });
+        // Keep a valid budget selected for that salary.
+        effect(() => {
+            const list = this.budgets();
+            const current = this.budgetId();
+            if (!current || !list.some(b => b.id === current)) {
+                this.budgetId.set(list[0]?.id ?? null);
+            }
         });
     }
 
-    setItemIncluded(item: BudgetItem, isIncluded: boolean) {
-        this.budgetService.updateItem(item.id, { isIncluded }).subscribe(() => this.refresh());
+    perPaycheck(item: BudgetItem): number {
+        return itemYearly(item) / this.periods();
     }
 
-    editItem(item: BudgetItem) {
-        const data: EditBudgetItemDialogData = {
-            description: item.description,
-            monthlyAmount: item.monthlyAmount
+    monthly(item: BudgetItem): number {
+        return itemMonthly(item);
+    }
+
+    selectSalary(id: string) {
+        this.salaryId.set(id);
+        this.budgetId.set(null);
+    }
+
+    async newBudget(copy = false) {
+        const salaryId = this.salaryId();
+        if (!salaryId) {
+            return;
+        }
+        const source = copy ? this.budget() ?? undefined : undefined;
+        const name = await this.askName(copy ? 'Copy budget' : 'New budget', source ? `${source.name} (copy)` : this.budgets().length ? `Budget ${this.budgets().length + 1}` : 'My budget');
+        if (name === undefined) {
+            return;
+        }
+        const budget = await this.data.addBudget(salaryId, name, source);
+        this.budgetId.set(budget.id);
+    }
+
+    async renameBudget() {
+        const b = this.budget();
+        if (!b) {
+            return;
+        }
+        const name = await this.askName('Rename budget', b.name);
+        if (name !== undefined) {
+            await this.data.updateBudget(b.id, x => { x.name = name; });
+        }
+    }
+
+    deleteBudget() {
+        const b = this.budget();
+        if (!b) {
+            return;
+        }
+        this.confirm(`Delete "${b.name}"?`, `Its ${b.items.length} items and ${b.goals.length} goals will be deleted. This cannot be undone.`)
+            .then(ok => { if (ok) { this.data.deleteBudget(b.id); } });
+    }
+
+    setPayday(value: string) {
+        const b = this.budget();
+        if (b) {
+            this.data.updateBudget(b.id, x => { x.nextPayday = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null; });
+        }
+    }
+
+    todayIso(): string {
+        return toIsoDate(new Date());
+    }
+
+    editItem(item?: BudgetItem) {
+        const b = this.budget();
+        if (!b) {
+            return;
+        }
+        const data: BudgetItemDialogData = {
+            item: item ?? { id: newId(), name: '', amount: 0, frequency: 'Monthly', category: 'Housing', dueDay: null, included: true },
+            categories: this.categories(),
+            isNew: !item,
         };
-
-        this.dialog.open(EditBudgetItemDialogComponent, { data, width: '400px' })
-            .afterClosed()
-            .subscribe(changes => {
-                if (changes === undefined) {
-                    return;
+        this.dialog.open(BudgetItemDialogComponent, { data, width: '440px' }).afterClosed().subscribe(async (saved?: BudgetItem) => {
+            if (!saved) {
+                return;
+            }
+            await this.data.updateBudget(b.id, x => {
+                const index = x.items.findIndex(i => i.id === saved.id);
+                if (index >= 0) {
+                    x.items[index] = saved;
+                } else {
+                    x.items.push(saved);
                 }
-
-                this.budgetService.updateItem(item.id, changes).subscribe(() => this.refresh());
+                if (!DEFAULT_CATEGORIES.includes(saved.category) && !x.customCategories.includes(saved.category)) {
+                    x.customCategories.push(saved.category);
+                }
             });
+        });
+    }
+
+    toggleItem(item: BudgetItem, included: boolean) {
+        const b = this.budget();
+        if (b) {
+            this.data.upsertItem(b.id, { ...item, included });
+        }
     }
 
     deleteItem(item: BudgetItem) {
-        const data: ConfirmDialogData = {
-            title: `Delete ${item.description}?`,
-            message: 'This cannot be undone.',
-            confirmLabel: 'Delete'
-        };
-
-        this.dialog.open(ConfirmDialogComponent, { data, width: '400px' })
-            .afterClosed()
-            .subscribe(confirmed => {
-                if (!confirmed) {
-                    return;
-                }
-
-                this.budgetService.deleteItem(item.id).subscribe(() => this.refresh());
-            });
+        const b = this.budget();
+        if (b) {
+            this.confirm(`Delete "${item.name}"?`, 'This cannot be undone.').then(ok => { if (ok) { this.data.deleteItem(b.id, item.id); } });
+        }
     }
 
-    private refresh() {
-        const salaryCalculationId = this.selectedSalaryId();
-
-        if (salaryCalculationId === null) {
+    editGoal(goal?: SavingsGoal) {
+        const b = this.budget();
+        if (!b) {
             return;
         }
-
-        this.budgetService.getItems(salaryCalculationId).subscribe(items => this.items.set(items));
-
-        this.budgetService.getSummary(salaryCalculationId).subscribe(summary => {
-            this.summary.set(summary);
-
-            // A saved salary no longer carries a cadence of its own, so open on Monthly - the
-            // cadence budgets are usually reasoned about in - rather than whichever tab is first.
-            const monthly = summary.breakdowns.findIndex(b => b.payFrequency === 'Monthly');
-            this.selectedTabIndex.set(Math.max(0, monthly));
+        const nextYear = new Date();
+        nextYear.setFullYear(nextYear.getFullYear() + 1);
+        const data: GoalDialogData = {
+            goal: goal ?? { id: newId(), name: '', target: 1000, saved: 0, targetDate: toIsoDate(nextYear), included: true },
+            isNew: !goal,
+        };
+        this.dialog.open(GoalDialogComponent, { data, width: '440px' }).afterClosed().subscribe((saved?: SavingsGoal) => {
+            if (saved) {
+                this.data.upsertGoal(b.id, saved);
+            }
         });
     }
 
-    constructor() { }
+    toggleGoal(goal: SavingsGoal, included: boolean) {
+        const b = this.budget();
+        if (b) {
+            this.data.upsertGoal(b.id, { ...goal, included });
+        }
+    }
 
-    ngOnInit() {
-        this.salaryCalculatorService.getHistory().subscribe(history => {
-            this.savedSalaries.set(history);
+    deleteGoal(goal: SavingsGoal) {
+        const b = this.budget();
+        if (b) {
+            this.confirm(`Delete "${goal.name}"?`, 'This cannot be undone.').then(ok => { if (ok) { this.data.deleteGoal(b.id, goal.id); } });
+        }
+    }
 
-            if (history.length > 0) {
-                this.onSalarySelected(history[0].id);
-            }
-        });
+    removeCategory(category: string) {
+        const b = this.budget();
+        if (b) {
+            this.data.updateBudget(b.id, x => { x.customCategories = x.customCategories.filter(c => c !== category); });
+        }
+    }
+
+    exportCsv() {
+        const b = this.budget();
+        const s = this.summary();
+        if (!b || !s) {
+            return;
+        }
+        const rows: (string | number | null)[][] = [['Item', 'Category', 'Amount', 'How often', 'Monthly', `Per paycheck (${this.payLabel()})`, 'Due day', 'Included']];
+        for (const i of this.sortedItems()) {
+            rows.push([i.name, i.category, i.amount, FREQUENCY_LABELS[i.frequency], this.monthly(i), this.perPaycheck(i), i.dueDay, i.included ? 'Yes' : 'No']);
+        }
+        rows.push([], ['Goal', 'Target', 'Saved', 'Target date', 'Monthly', 'Per paycheck']);
+        for (const g of s.goals) {
+            rows.push([g.goal.name, g.goal.target, g.goal.saved, g.goal.targetDate, g.monthly, g.perPaycheck]);
+        }
+        rows.push([], ['Take-home per paycheck', s.netPerPaycheck], ['Set aside per paycheck', s.totalPerPaycheck], ['Left per paycheck', s.leftPerPaycheck]);
+        downloadCsv(`${slug(b.name)}.csv`, rows);
+    }
+
+    print() {
+        window.print();
+    }
+
+    private askName(title: string, value: string): Promise<string | undefined> {
+        const data: EditDescriptionDialogData = { title, label: 'Name', value };
+        return new Promise(resolve => this.dialog.open(EditDescriptionDialogComponent, { data, width: '400px' })
+            .afterClosed().subscribe(name => resolve(name === undefined ? undefined : (name || value))));
+    }
+
+    private confirm(title: string, message: string): Promise<boolean> {
+        const data: ConfirmDialogData = { title, message, confirmLabel: 'Delete' };
+        return new Promise(resolve => this.dialog.open(ConfirmDialogComponent, { data, width: '400px' })
+            .afterClosed().subscribe(ok => resolve(!!ok)));
     }
 }
