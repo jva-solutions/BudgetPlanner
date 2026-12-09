@@ -10,7 +10,7 @@
             </mat-card-header>
             <mat-card-content>
                 <form class="flex flex-col gap-1" (submit)="$event.preventDefault()">
-                    <mat-form-field>
+                    <mat-form-field class="mb-4" subscriptSizing="dynamic">
                         <mat-label>Price</mat-label>
                         <span matTextPrefix>$&nbsp;</span>
                         <input matInput type="number" inputmode="decimal" [formField]="loanForm.price">
@@ -57,8 +57,8 @@
                             </mat-select>
                         </mat-form-field>
                     </div>
-                    <app-date-field label="First payment" [formField]="loanForm.startDate" />
-                    <mat-form-field>
+                    <app-date-field class="mb-5" label="First payment" [formField]="loanForm.startDate" />
+                    <mat-form-field class="mb-4" subscriptSizing="dynamic">
                         <mat-label>Extra payment each month</mat-label>
                         <span matTextPrefix>$&nbsp;</span>
                         <input matInput type="number" inputmode="decimal" [formField]="loanForm.extraMonthly">
@@ -77,7 +77,7 @@
                             <span matTextPrefix>$&nbsp;</span>
                             <input matInput type="number" inputmode="decimal" [formField]="loanForm.insuranceYearly">
                         </mat-form-field>
-                        <mat-form-field class="w-full">
+                        <mat-form-field class="w-full mb-4" subscriptSizing="dynamic">
                             <mat-label>PMI rate per year</mat-label>
                             <input matInput type="number" inputmode="decimal" step="0.01" [formField]="loanForm.pmiRate">
                             <span matTextSuffix>%</span>

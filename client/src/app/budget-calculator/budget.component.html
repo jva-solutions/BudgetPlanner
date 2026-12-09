@@ -190,7 +190,7 @@
                 <mat-card-title>Which paycheck pays which bill</mat-card-title>
             </mat-card-header>
             <mat-card-content>
-                <app-date-field class="no-print" label="Next payday" [value]="nextPaydayIso()" (valueChange)="setPayday($event)"
+                <app-date-field class="no-print mb-4" label="Next payday" [value]="nextPaydayIso()" (valueChange)="setPayday($event)"
                     [hint]="'Saved with ' + salary()?.name + ', shared by all its budgets'" />
                 @if (paycheckPlan(); as plan) {
                 @if (!hasDueDays()) {

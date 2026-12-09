@@ -18,12 +18,13 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
     imports: [MatDatepickerModule, MatFormFieldModule, MatInputModule],
     host: { class: 'block' },
     template: `
-        <mat-form-field class="w-full" [subscriptSizing]="hint() ? 'fixed' : 'dynamic'">
+        <mat-form-field class="w-full" subscriptSizing="dynamic">
             <mat-label>{{ label() }}</mat-label>
             <input matInput [matDatepicker]="picker" [value]="date()" (dateChange)="pick($event.value)" [min]="minDate"
                 [disabled]="disabled()" [attr.aria-describedby]="describedBy() || null" autocomplete="off">
             <mat-datepicker-toggle matIconSuffix [for]="picker" />
             <mat-datepicker #picker [startAt]="date() ?? today" />
+            <!-- Dynamic sizing lets a long hint wrap without running into what's below. -->
             @if (hint()) { <mat-hint>{{ hint() }}</mat-hint> }
         </mat-form-field>
     `,
