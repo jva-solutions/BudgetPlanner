@@ -1,0 +1,273 @@
+import { Frequency, PayFrequency, PERIODS_PER_YEAR } from './frequencies';
+
+export const DEFAULT_CATEGORIES = [
+    'Housing', 'Utilities', 'Food', 'Transportation', 'Insurance', 'Health',
+    'Debt', 'Subscriptions', 'Personal', 'Kids', 'Pets', 'Giving', 'Savings', 'Other',
+];
+
+export interface BudgetItem {
+    id: string;
+    name: string;
+    /** Amount each time it is paid, at `frequency`. */
+    amount: number;
+    frequency: Frequency;
+    category: string;
+    /** Day of the month a monthly bill is due (1-31), if known. */
+    dueDay: number | null;
+    included: boolean;
+}
+
+export interface SavingsGoal {
+    id: string;
+    name: string;
+    target: number;
+    saved: number;
+    /** ISO date (yyyy-mm-dd). */
+    targetDate: string;
+    included: boolean;
+}
+
+export interface Budget {
+    id: string;
+    salaryId: string;
+    name: string;
+    items: BudgetItem[];
+    goals: SavingsGoal[];
+    customCategories: string[];
+    /** ISO date of the next payday, used to plan which paycheck covers each bill. */
+    nextPayday: string | null;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface GoalPlan {
+    goal: SavingsGoal;
+    remaining: number;
+    paychecksLeft: number;
+    perPaycheck: number;
+    monthly: number;
+    /** True when the target date has passed and money is still missing. */
+    overdue: boolean;
+}
+
+export interface CategoryTotal {
+    category: string;
+    monthly: number;
+    perPaycheck: number;
+    share: number;
+}
+
+export interface BudgetSummary {
+    payFrequency: PayFrequency;
+    periodsPerYear: number;
+    netYearly: number;
+    netPerPaycheck: number;
+    itemsYearly: number;
+    goalsYearly: number;
+    totalYearly: number;
+    totalMonthly: number;
+    totalPerPaycheck: number;
+    leftYearly: number;
+    leftMonthly: number;
+    leftPerPaycheck: number;
+    /** Percent of take-home pay that is spoken for. */
+    percentOfNet: number;
+    excludedCount: number;
+    excludedMonthly: number;
+    categories: CategoryTotal[];
+    goals: GoalPlan[];
+}
+
+export function itemYearly(item: Pick<BudgetItem, 'amount' | 'frequency'>): number {
+    return Math.max(0, item.amount || 0) * PERIODS_PER_YEAR[item.frequency];
+}
+
+export function itemMonthly(item: Pick<BudgetItem, 'amount' | 'frequency'>): number {
+    return itemYearly(item) / 12;
+}
+
+export function parseIsoDate(iso: string): Date {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, (m || 1) - 1, d || 1);
+}
+
+export function toIsoDate(date: Date): string {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Whole paychecks between `today` and `targetDate`, at least 1 so a plan always exists. */
+export function paychecksUntil(targetDate: Date, today: Date, payFrequency: PayFrequency): number {
+    const days = (targetDate.getTime() - today.getTime()) / 86_400_000;
+    if (days <= 0) {
+        return 1;
+    }
+    return Math.max(1, Math.round(days / 365.25 * PERIODS_PER_YEAR[payFrequency]));
+}
+
+export function planGoal(goal: SavingsGoal, today: Date, payFrequency: PayFrequency): GoalPlan {
+    const remaining = Math.max(0, goal.target - goal.saved);
+    const target = parseIsoDate(goal.targetDate);
+    const paychecksLeft = paychecksUntil(target, today, payFrequency);
+    const perPaycheck = remaining / paychecksLeft;
+    return {
+        goal,
+        remaining,
+        paychecksLeft,
+        perPaycheck,
+        monthly: perPaycheck * PERIODS_PER_YEAR[payFrequency] / 12,
+        overdue: target.getTime() < today.getTime() && remaining > 0,
+    };
+}
+
+export function summarizeBudget(budget: Pick<Budget, 'items' | 'goals'>, netYearly: number, payFrequency: PayFrequency, today = new Date()): BudgetSummary {
+    const periods = PERIODS_PER_YEAR[payFrequency];
+    const included = budget.items.filter(i => i.included);
+    const excluded = budget.items.filter(i => !i.included);
+    const itemsYearly = included.reduce((sum, i) => sum + itemYearly(i), 0);
+    const goals = budget.goals.filter(g => g.included).map(g => planGoal(g, today, payFrequency));
+    const goalsYearly = goals.reduce((sum, g) => sum + g.perPaycheck * periods, 0);
+    const totalYearly = itemsYearly + goalsYearly;
+    const leftYearly = netYearly - totalYearly;
+
+    const byCategory = new Map<string, number>();
+    for (const item of included) {
+        byCategory.set(item.category, (byCategory.get(item.category) ?? 0) + itemYearly(item));
+    }
+    if (goalsYearly > 0) {
+        byCategory.set('Savings goals', (byCategory.get('Savings goals') ?? 0) + goalsYearly);
+    }
+    const categories = [...byCategory.entries()]
+        .map(([category, yearly]) => ({
+            category,
+            monthly: yearly / 12,
+            perPaycheck: yearly / periods,
+            share: totalYearly > 0 ? yearly / totalYearly * 100 : 0,
+        }))
+        .sort((a, b) => b.monthly - a.monthly);
+
+    return {
+        payFrequency,
+        periodsPerYear: periods,
+        netYearly,
+        netPerPaycheck: netYearly / periods,
+        itemsYearly,
+        goalsYearly,
+        totalYearly,
+        totalMonthly: totalYearly / 12,
+        totalPerPaycheck: totalYearly / periods,
+        leftYearly,
+        leftMonthly: leftYearly / 12,
+        leftPerPaycheck: leftYearly / periods,
+        percentOfNet: netYearly > 0 ? totalYearly / netYearly * 100 : 0,
+        excludedCount: excluded.length,
+        excludedMonthly: excluded.reduce((sum, i) => sum + itemMonthly(i), 0),
+        categories,
+        goals,
+    };
+}
+
+function lastDayOfMonth(year: number, month: number): number {
+    return new Date(year, month + 1, 0).getDate();
+}
+
+function addDays(date: Date, days: number): Date {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+/**
+ * Paydays from `firstPayday` until `until` (inclusive). Weekly and every-two-weeks count days;
+ * twice-a-month pays on the 15th and the last day; monthly keeps the day of the month (or the
+ * month's last day when shorter); yearly keeps the date.
+ */
+export function paydays(firstPayday: Date, payFrequency: PayFrequency, until: Date): Date[] {
+    const result: Date[] = [];
+    const push = (d: Date) => { if (d.getTime() >= firstPayday.getTime() && d.getTime() <= until.getTime()) result.push(d); };
+
+    if (payFrequency === 'Weekly' || payFrequency === 'BiWeekly') {
+        const step = payFrequency === 'Weekly' ? 7 : 14;
+        for (let d = firstPayday; d.getTime() <= until.getTime(); d = addDays(d, step)) {
+            result.push(d);
+        }
+        return result;
+    }
+
+    const day = firstPayday.getDate();
+    for (let y = firstPayday.getFullYear(), m = firstPayday.getMonth(); new Date(y, m, 1).getTime() <= until.getTime(); m++) {
+        if (m > 11) { m = 0; y++; }
+        const last = lastDayOfMonth(y, m);
+        if (payFrequency === 'SemiMonthly') {
+            push(new Date(y, m, 15));
+            push(new Date(y, m, last));
+        } else if (payFrequency === 'Monthly') {
+            push(new Date(y, m, Math.min(day, last)));
+        } else if (m === firstPayday.getMonth()) {
+            push(new Date(y, m, Math.min(day, last)));
+        }
+    }
+    return result;
+}
+
+export interface BillCoverage {
+    item: BudgetItem;
+    dueDate: Date;
+    /** The latest payday on or before the due date, or null if the bill is due before the first payday. */
+    paycheck: Date | null;
+}
+
+export interface PaycheckPlan {
+    payday: Date;
+    bills: BillCoverage[];
+    billsTotal: number;
+}
+
+/**
+ * For each monthly bill with a due day, find the paycheck that has to cover it: the last payday on
+ * or before the due date. Looks `months` months ahead from the first payday.
+ */
+export function planPaychecks(items: BudgetItem[], firstPayday: Date, payFrequency: PayFrequency, months = 2): { paychecks: PaycheckPlan[]; uncovered: BillCoverage[] } {
+    const until = new Date(firstPayday.getFullYear(), firstPayday.getMonth() + months, firstPayday.getDate() - 1);
+    const days = paydays(firstPayday, payFrequency, until);
+    const paychecks: PaycheckPlan[] = days.map(payday => ({ payday, bills: [], billsTotal: 0 }));
+    const uncovered: BillCoverage[] = [];
+
+    const bills = items.filter(i => i.included && i.frequency === 'Monthly' && i.dueDay);
+    for (let offset = 0; offset <= months; offset++) {
+        const y = firstPayday.getFullYear();
+        const m = firstPayday.getMonth() + offset;
+        for (const item of bills) {
+            const monthStart = new Date(y, m, 1);
+            const dueDate = new Date(monthStart.getFullYear(), monthStart.getMonth(), Math.min(item.dueDay!, lastDayOfMonth(monthStart.getFullYear(), monthStart.getMonth())));
+            if (dueDate.getTime() < firstPayday.getTime() || dueDate.getTime() > until.getTime()) {
+                if (offset === 0 && dueDate.getTime() < firstPayday.getTime() && dueDate.getMonth() === firstPayday.getMonth()) {
+                    uncovered.push({ item, dueDate, paycheck: null });
+                }
+                continue;
+            }
+            const plan = [...paychecks].reverse().find(p => p.payday.getTime() <= dueDate.getTime());
+            if (plan) {
+                plan.bills.push({ item, dueDate, paycheck: plan.payday });
+                plan.billsTotal += item.amount;
+            }
+        }
+    }
+    paychecks.forEach(p => p.bills.sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime()));
+    return { paychecks, uncovered };
+}
+
+/** Months in the next `months` months that have an extra paycheck (3 every-two-weeks or 5 weekly). */
+export function extraPaycheckMonths(firstPayday: Date, payFrequency: PayFrequency, months = 12): { month: Date; paychecks: number }[] {
+    if (payFrequency !== 'Weekly' && payFrequency !== 'BiWeekly') {
+        return [];
+    }
+    const normal = payFrequency === 'Weekly' ? 4 : 2;
+    const until = new Date(firstPayday.getFullYear(), firstPayday.getMonth() + months, 0);
+    const counts = new Map<string, { month: Date; paychecks: number }>();
+    for (const d of paydays(firstPayday, payFrequency, until)) {
+        const key = `${d.getFullYear()}-${d.getMonth()}`;
+        const entry = counts.get(key) ?? { month: new Date(d.getFullYear(), d.getMonth(), 1), paychecks: 0 };
+        entry.paychecks++;
+        counts.set(key, entry);
+    }
+    return [...counts.values()].filter(c => c.paychecks > normal);
+}

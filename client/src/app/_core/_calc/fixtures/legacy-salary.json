@@ -1,0 +1,673 @@
+[
+  {
+    "input": {
+      "payFrequency": "BiWeekly",
+      "grossYearlyPay": 52000,
+      "state": "Florida",
+      "medicalPercent": 0,
+      "retirementPercent": 0,
+      "saveCalculation": false,
+      "description": null
+    },
+    "output": {
+      "payFrequency": "BiWeekly",
+      "grossYearlyPay": 52000,
+      "medicalDeductionAmount": 0,
+      "retirementDeductionAmount": 0,
+      "federalTaxableIncome": 37000,
+      "stateTaxableIncome": 52000,
+      "federalIncomeTax": 4201.5,
+      "stateIncomeTax": 0,
+      "socialSecurityTax": 3224,
+      "medicareTax": 754,
+      "totalTax": 8179.5,
+      "netYearlyPay": 43820.5,
+      "grossPayPerPeriod": 2000,
+      "medicalDeductionPerPeriod": 0,
+      "retirementDeductionPerPeriod": 0,
+      "federalIncomeTaxPerPeriod": 161.59615384615384,
+      "stateIncomeTaxPerPeriod": 0,
+      "socialSecurityTaxPerPeriod": 124,
+      "medicareTaxPerPeriod": 29,
+      "totalTaxPerPeriod": 314.5961538461538,
+      "netPayPerPeriod": 1685.4038461538462,
+      "federalBracketBreakdown": [
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 0,
+          "maxIncome": 11925,
+          "rate": 10,
+          "taxableAmountInBracket": 11925,
+          "taxForBracket": 1192.5
+        },
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 11925,
+          "maxIncome": 48475,
+          "rate": 12,
+          "taxableAmountInBracket": 25075,
+          "taxForBracket": 3009
+        }
+      ],
+      "stateBracketBreakdown": [
+        {
+          "jurisdiction": "Florida",
+          "minIncome": 0,
+          "maxIncome": null,
+          "rate": 0,
+          "taxableAmountInBracket": 52000,
+          "taxForBracket": 0
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "payFrequency": "BiWeekly",
+      "grossYearlyPay": 75000,
+      "state": "Texas",
+      "medicalPercent": 3,
+      "retirementPercent": 5,
+      "saveCalculation": false,
+      "description": null
+    },
+    "output": {
+      "payFrequency": "BiWeekly",
+      "grossYearlyPay": 75000,
+      "medicalDeductionAmount": 2250,
+      "retirementDeductionAmount": 3750,
+      "federalTaxableIncome": 54000,
+      "stateTaxableIncome": 69000,
+      "federalIncomeTax": 6794,
+      "stateIncomeTax": 0,
+      "socialSecurityTax": 4650,
+      "medicareTax": 1087.5,
+      "totalTax": 12531.5,
+      "netYearlyPay": 56468.5,
+      "grossPayPerPeriod": 2884.6153846153848,
+      "medicalDeductionPerPeriod": 86.53846153846153,
+      "retirementDeductionPerPeriod": 144.23076923076923,
+      "federalIncomeTaxPerPeriod": 261.3076923076923,
+      "stateIncomeTaxPerPeriod": 0,
+      "socialSecurityTaxPerPeriod": 178.84615384615384,
+      "medicareTaxPerPeriod": 41.82692307692308,
+      "totalTaxPerPeriod": 481.9807692307693,
+      "netPayPerPeriod": 2171.8653846153848,
+      "federalBracketBreakdown": [
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 0,
+          "maxIncome": 11925,
+          "rate": 10,
+          "taxableAmountInBracket": 11925,
+          "taxForBracket": 1192.5
+        },
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 11925,
+          "maxIncome": 48475,
+          "rate": 12,
+          "taxableAmountInBracket": 36550,
+          "taxForBracket": 4386
+        },
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 48475,
+          "maxIncome": 103350,
+          "rate": 22,
+          "taxableAmountInBracket": 5525,
+          "taxForBracket": 1215.5
+        }
+      ],
+      "stateBracketBreakdown": [
+        {
+          "jurisdiction": "Texas",
+          "minIncome": 0,
+          "maxIncome": null,
+          "rate": 0,
+          "taxableAmountInBracket": 69000,
+          "taxForBracket": 0
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "payFrequency": "Weekly",
+      "grossYearlyPay": 30000,
+      "state": "Florida",
+      "medicalPercent": 0,
+      "retirementPercent": 0,
+      "saveCalculation": false,
+      "description": null
+    },
+    "output": {
+      "payFrequency": "Weekly",
+      "grossYearlyPay": 30000,
+      "medicalDeductionAmount": 0,
+      "retirementDeductionAmount": 0,
+      "federalTaxableIncome": 15000,
+      "stateTaxableIncome": 30000,
+      "federalIncomeTax": 1561.5,
+      "stateIncomeTax": 0,
+      "socialSecurityTax": 1860,
+      "medicareTax": 435,
+      "totalTax": 3856.5,
+      "netYearlyPay": 26143.5,
+      "grossPayPerPeriod": 576.9230769230769,
+      "medicalDeductionPerPeriod": 0,
+      "retirementDeductionPerPeriod": 0,
+      "federalIncomeTaxPerPeriod": 30.028846153846153,
+      "stateIncomeTaxPerPeriod": 0,
+      "socialSecurityTaxPerPeriod": 35.76923076923077,
+      "medicareTaxPerPeriod": 8.365384615384615,
+      "totalTaxPerPeriod": 74.16346153846153,
+      "netPayPerPeriod": 502.75961538461536,
+      "federalBracketBreakdown": [
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 0,
+          "maxIncome": 11925,
+          "rate": 10,
+          "taxableAmountInBracket": 11925,
+          "taxForBracket": 1192.5
+        },
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 11925,
+          "maxIncome": 48475,
+          "rate": 12,
+          "taxableAmountInBracket": 3075,
+          "taxForBracket": 369
+        }
+      ],
+      "stateBracketBreakdown": [
+        {
+          "jurisdiction": "Florida",
+          "minIncome": 0,
+          "maxIncome": null,
+          "rate": 0,
+          "taxableAmountInBracket": 30000,
+          "taxForBracket": 0
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "payFrequency": "SemiMonthly",
+      "grossYearlyPay": 120000,
+      "state": "Florida",
+      "medicalPercent": 2,
+      "retirementPercent": 10,
+      "saveCalculation": false,
+      "description": null
+    },
+    "output": {
+      "payFrequency": "SemiMonthly",
+      "grossYearlyPay": 120000,
+      "medicalDeductionAmount": 2400,
+      "retirementDeductionAmount": 12000,
+      "federalTaxableIncome": 90600,
+      "stateTaxableIncome": 105600,
+      "federalIncomeTax": 14846,
+      "stateIncomeTax": 0,
+      "socialSecurityTax": 7440,
+      "medicareTax": 1740,
+      "totalTax": 24026,
+      "netYearlyPay": 81574,
+      "grossPayPerPeriod": 5000,
+      "medicalDeductionPerPeriod": 100,
+      "retirementDeductionPerPeriod": 500,
+      "federalIncomeTaxPerPeriod": 618.5833333333334,
+      "stateIncomeTaxPerPeriod": 0,
+      "socialSecurityTaxPerPeriod": 310,
+      "medicareTaxPerPeriod": 72.5,
+      "totalTaxPerPeriod": 1001.0833333333334,
+      "netPayPerPeriod": 3398.9166666666665,
+      "federalBracketBreakdown": [
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 0,
+          "maxIncome": 11925,
+          "rate": 10,
+          "taxableAmountInBracket": 11925,
+          "taxForBracket": 1192.5
+        },
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 11925,
+          "maxIncome": 48475,
+          "rate": 12,
+          "taxableAmountInBracket": 36550,
+          "taxForBracket": 4386
+        },
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 48475,
+          "maxIncome": 103350,
+          "rate": 22,
+          "taxableAmountInBracket": 42125,
+          "taxForBracket": 9267.5
+        }
+      ],
+      "stateBracketBreakdown": [
+        {
+          "jurisdiction": "Florida",
+          "minIncome": 0,
+          "maxIncome": null,
+          "rate": 0,
+          "taxableAmountInBracket": 105600,
+          "taxForBracket": 0
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "payFrequency": "Monthly",
+      "grossYearlyPay": 250000,
+      "state": "Texas",
+      "medicalPercent": 0,
+      "retirementPercent": 6,
+      "saveCalculation": false,
+      "description": null
+    },
+    "output": {
+      "payFrequency": "Monthly",
+      "grossYearlyPay": 250000,
+      "medicalDeductionAmount": 0,
+      "retirementDeductionAmount": 15000,
+      "federalTaxableIncome": 220000,
+      "stateTaxableIncome": 235000,
+      "federalIncomeTax": 47463,
+      "stateIncomeTax": 0,
+      "socialSecurityTax": 10918.2,
+      "medicareTax": 4075,
+      "totalTax": 62456.2,
+      "netYearlyPay": 172543.8,
+      "grossPayPerPeriod": 20833.333333333332,
+      "medicalDeductionPerPeriod": 0,
+      "retirementDeductionPerPeriod": 1250,
+      "federalIncomeTaxPerPeriod": 3955.25,
+      "stateIncomeTaxPerPeriod": 0,
+      "socialSecurityTaxPerPeriod": 909.85,
+      "medicareTaxPerPeriod": 339.5833333333333,
+      "totalTaxPerPeriod": 5204.683333333333,
+      "netPayPerPeriod": 14378.65,
+      "federalBracketBreakdown": [
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 0,
+          "maxIncome": 11925,
+          "rate": 10,
+          "taxableAmountInBracket": 11925,
+          "taxForBracket": 1192.5
+        },
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 11925,
+          "maxIncome": 48475,
+          "rate": 12,
+          "taxableAmountInBracket": 36550,
+          "taxForBracket": 4386
+        },
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 48475,
+          "maxIncome": 103350,
+          "rate": 22,
+          "taxableAmountInBracket": 54875,
+          "taxForBracket": 12072.5
+        },
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 103350,
+          "maxIncome": 197300,
+          "rate": 24,
+          "taxableAmountInBracket": 93950,
+          "taxForBracket": 22548
+        },
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 197300,
+          "maxIncome": 250525,
+          "rate": 32,
+          "taxableAmountInBracket": 22700,
+          "taxForBracket": 7264
+        }
+      ],
+      "stateBracketBreakdown": [
+        {
+          "jurisdiction": "Texas",
+          "minIncome": 0,
+          "maxIncome": null,
+          "rate": 0,
+          "taxableAmountInBracket": 235000,
+          "taxForBracket": 0
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "payFrequency": "BiWeekly",
+      "grossYearlyPay": 40000,
+      "state": "PuertoRico",
+      "medicalPercent": 0,
+      "retirementPercent": 0,
+      "saveCalculation": false,
+      "description": null
+    },
+    "output": {
+      "payFrequency": "BiWeekly",
+      "grossYearlyPay": 40000,
+      "medicalDeductionAmount": 0,
+      "retirementDeductionAmount": 0,
+      "federalTaxableIncome": 0,
+      "stateTaxableIncome": 40000,
+      "federalIncomeTax": 0,
+      "stateIncomeTax": 3220,
+      "socialSecurityTax": 2480,
+      "medicareTax": 580,
+      "totalTax": 6280,
+      "netYearlyPay": 33720,
+      "grossPayPerPeriod": 1538.4615384615386,
+      "medicalDeductionPerPeriod": 0,
+      "retirementDeductionPerPeriod": 0,
+      "federalIncomeTaxPerPeriod": 0,
+      "stateIncomeTaxPerPeriod": 123.84615384615384,
+      "socialSecurityTaxPerPeriod": 95.38461538461539,
+      "medicareTaxPerPeriod": 22.307692307692307,
+      "totalTaxPerPeriod": 241.53846153846155,
+      "netPayPerPeriod": 1296.923076923077,
+      "federalBracketBreakdown": [],
+      "stateBracketBreakdown": [
+        {
+          "jurisdiction": "PuertoRico",
+          "minIncome": 0,
+          "maxIncome": 9000,
+          "rate": 0,
+          "taxableAmountInBracket": 9000,
+          "taxForBracket": 0
+        },
+        {
+          "jurisdiction": "PuertoRico",
+          "minIncome": 9000,
+          "maxIncome": 25000,
+          "rate": 7,
+          "taxableAmountInBracket": 16000,
+          "taxForBracket": 1120
+        },
+        {
+          "jurisdiction": "PuertoRico",
+          "minIncome": 25000,
+          "maxIncome": 41500,
+          "rate": 14,
+          "taxableAmountInBracket": 15000,
+          "taxForBracket": 2100
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "payFrequency": "BiWeekly",
+      "grossYearlyPay": 85000,
+      "state": "PuertoRico",
+      "medicalPercent": 4,
+      "retirementPercent": 5,
+      "saveCalculation": false,
+      "description": null
+    },
+    "output": {
+      "payFrequency": "BiWeekly",
+      "grossYearlyPay": 85000,
+      "medicalDeductionAmount": 3400,
+      "retirementDeductionAmount": 4250,
+      "federalTaxableIncome": 0,
+      "stateTaxableIncome": 77350,
+      "federalIncomeTax": 0,
+      "stateIncomeTax": 13660.5,
+      "socialSecurityTax": 5270,
+      "medicareTax": 1232.5,
+      "totalTax": 20163,
+      "netYearlyPay": 57187,
+      "grossPayPerPeriod": 3269.230769230769,
+      "medicalDeductionPerPeriod": 130.76923076923077,
+      "retirementDeductionPerPeriod": 163.46153846153845,
+      "federalIncomeTaxPerPeriod": 0,
+      "stateIncomeTaxPerPeriod": 525.4038461538462,
+      "socialSecurityTaxPerPeriod": 202.69230769230768,
+      "medicareTaxPerPeriod": 47.40384615384615,
+      "totalTaxPerPeriod": 775.5,
+      "netPayPerPeriod": 2199.5,
+      "federalBracketBreakdown": [],
+      "stateBracketBreakdown": [
+        {
+          "jurisdiction": "PuertoRico",
+          "minIncome": 0,
+          "maxIncome": 9000,
+          "rate": 0,
+          "taxableAmountInBracket": 9000,
+          "taxForBracket": 0
+        },
+        {
+          "jurisdiction": "PuertoRico",
+          "minIncome": 9000,
+          "maxIncome": 25000,
+          "rate": 7,
+          "taxableAmountInBracket": 16000,
+          "taxForBracket": 1120
+        },
+        {
+          "jurisdiction": "PuertoRico",
+          "minIncome": 25000,
+          "maxIncome": 41500,
+          "rate": 14,
+          "taxableAmountInBracket": 16500,
+          "taxForBracket": 2310
+        },
+        {
+          "jurisdiction": "PuertoRico",
+          "minIncome": 41500,
+          "maxIncome": 61500,
+          "rate": 25,
+          "taxableAmountInBracket": 20000,
+          "taxForBracket": 5000
+        },
+        {
+          "jurisdiction": "PuertoRico",
+          "minIncome": 61500,
+          "maxIncome": null,
+          "rate": 33,
+          "taxableAmountInBracket": 15850,
+          "taxForBracket": 5230.5
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "payFrequency": "Weekly",
+      "grossYearlyPay": 15000,
+      "state": "Florida",
+      "medicalPercent": 0,
+      "retirementPercent": 0,
+      "saveCalculation": false,
+      "description": null
+    },
+    "output": {
+      "payFrequency": "Weekly",
+      "grossYearlyPay": 15000,
+      "medicalDeductionAmount": 0,
+      "retirementDeductionAmount": 0,
+      "federalTaxableIncome": 0,
+      "stateTaxableIncome": 15000,
+      "federalIncomeTax": 0,
+      "stateIncomeTax": 0,
+      "socialSecurityTax": 930,
+      "medicareTax": 217.5,
+      "totalTax": 1147.5,
+      "netYearlyPay": 13852.5,
+      "grossPayPerPeriod": 288.46153846153845,
+      "medicalDeductionPerPeriod": 0,
+      "retirementDeductionPerPeriod": 0,
+      "federalIncomeTaxPerPeriod": 0,
+      "stateIncomeTaxPerPeriod": 0,
+      "socialSecurityTaxPerPeriod": 17.884615384615383,
+      "medicareTaxPerPeriod": 4.1826923076923075,
+      "totalTaxPerPeriod": 22.06730769230769,
+      "netPayPerPeriod": 266.3942307692308,
+      "federalBracketBreakdown": [],
+      "stateBracketBreakdown": [
+        {
+          "jurisdiction": "Florida",
+          "minIncome": 0,
+          "maxIncome": null,
+          "rate": 0,
+          "taxableAmountInBracket": 15000,
+          "taxForBracket": 0
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "payFrequency": "BiWeekly",
+      "grossYearlyPay": 0,
+      "state": "Texas",
+      "medicalPercent": 0,
+      "retirementPercent": 0,
+      "saveCalculation": false,
+      "description": null
+    },
+    "output": {
+      "payFrequency": "BiWeekly",
+      "grossYearlyPay": 0,
+      "medicalDeductionAmount": 0,
+      "retirementDeductionAmount": 0,
+      "federalTaxableIncome": 0,
+      "stateTaxableIncome": 0,
+      "federalIncomeTax": 0,
+      "stateIncomeTax": 0,
+      "socialSecurityTax": 0,
+      "medicareTax": 0,
+      "totalTax": 0,
+      "netYearlyPay": 0,
+      "grossPayPerPeriod": 0,
+      "medicalDeductionPerPeriod": 0,
+      "retirementDeductionPerPeriod": 0,
+      "federalIncomeTaxPerPeriod": 0,
+      "stateIncomeTaxPerPeriod": 0,
+      "socialSecurityTaxPerPeriod": 0,
+      "medicareTaxPerPeriod": 0,
+      "totalTaxPerPeriod": 0,
+      "netPayPerPeriod": 0,
+      "federalBracketBreakdown": [],
+      "stateBracketBreakdown": []
+    }
+  },
+  {
+    "input": {
+      "payFrequency": "Annually",
+      "grossYearlyPay": 700000,
+      "state": "Florida",
+      "medicalPercent": 0,
+      "retirementPercent": 0,
+      "saveCalculation": false,
+      "description": null
+    },
+    "output": {
+      "payFrequency": "Annually",
+      "grossYearlyPay": 700000,
+      "medicalDeductionAmount": 0,
+      "retirementDeductionAmount": 0,
+      "federalTaxableIncome": 685000,
+      "stateTaxableIncome": 700000,
+      "federalIncomeTax": 210470.25,
+      "stateIncomeTax": 0,
+      "socialSecurityTax": 10918.2,
+      "medicareTax": 14650,
+      "totalTax": 236038.45,
+      "netYearlyPay": 463961.55,
+      "grossPayPerPeriod": 700000,
+      "medicalDeductionPerPeriod": 0,
+      "retirementDeductionPerPeriod": 0,
+      "federalIncomeTaxPerPeriod": 210470.25,
+      "stateIncomeTaxPerPeriod": 0,
+      "socialSecurityTaxPerPeriod": 10918.2,
+      "medicareTaxPerPeriod": 14650,
+      "totalTaxPerPeriod": 236038.45,
+      "netPayPerPeriod": 463961.55,
+      "federalBracketBreakdown": [
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 0,
+          "maxIncome": 11925,
+          "rate": 10,
+          "taxableAmountInBracket": 11925,
+          "taxForBracket": 1192.5
+        },
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 11925,
+          "maxIncome": 48475,
+          "rate": 12,
+          "taxableAmountInBracket": 36550,
+          "taxForBracket": 4386
+        },
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 48475,
+          "maxIncome": 103350,
+          "rate": 22,
+          "taxableAmountInBracket": 54875,
+          "taxForBracket": 12072.5
+        },
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 103350,
+          "maxIncome": 197300,
+          "rate": 24,
+          "taxableAmountInBracket": 93950,
+          "taxForBracket": 22548
+        },
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 197300,
+          "maxIncome": 250525,
+          "rate": 32,
+          "taxableAmountInBracket": 53225,
+          "taxForBracket": 17032
+        },
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 250525,
+          "maxIncome": 626350,
+          "rate": 35,
+          "taxableAmountInBracket": 375825,
+          "taxForBracket": 131538.75
+        },
+        {
+          "jurisdiction": "Federal",
+          "minIncome": 626350,
+          "maxIncome": null,
+          "rate": 37,
+          "taxableAmountInBracket": 58650,
+          "taxForBracket": 21700.5
+        }
+      ],
+      "stateBracketBreakdown": [
+        {
+          "jurisdiction": "Florida",
+          "minIncome": 0,
+          "maxIncome": null,
+          "rate": 0,
+          "taxableAmountInBracket": 700000,
+          "taxForBracket": 0
+        }
+      ]
+    }
+  }
+]
