@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
+import { DateFieldComponent } from '../_shared/date-field/date-field.component';
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -23,7 +23,7 @@ import { downloadCsv, slug } from '../_shared/download';
 
 @Component({
     selector: 'app-budget',
-    imports: [RouterLink, FormsModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatCardModule,
+    imports: [DateFieldComponent, RouterLink, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatCardModule,
         MatSlideToggleModule, MatMenuModule, CurrencyPipe, DatePipe, DecimalPipe],
     templateUrl: './budget.component.html',
 })

@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { DateFieldComponent } from '../_shared/date-field/date-field.component';
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { form, FormField, max, min } from '@angular/forms/signals';
@@ -36,7 +37,7 @@ interface ChartSegment {
 
 @Component({
     selector: 'app-salary-calculator',
-    imports: [FormField, RouterLink, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule,
+    imports: [DateFieldComponent, FormField, RouterLink, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule,
         MatCardModule, MatSlideToggleModule, MatMenuModule, MatCheckboxModule, MatExpansionModule, CurrencyPipe, DatePipe, DecimalPipe],
     templateUrl: './salary-calculator.component.html',
 })

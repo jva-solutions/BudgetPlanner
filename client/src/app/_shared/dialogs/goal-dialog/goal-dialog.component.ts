@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { DateFieldComponent } from '../../date-field/date-field.component';
 import { form, FormField, min, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -14,7 +15,7 @@ export interface GoalDialogData {
 /** Adds or edits a savings goal. Closes with the updated goal, or undefined when cancelled. */
 @Component({
     selector: 'app-goal-dialog',
-    imports: [FormField, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule],
+    imports: [DateFieldComponent, FormField, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule],
     templateUrl: './goal-dialog.component.html',
 })
 export class GoalDialogComponent {

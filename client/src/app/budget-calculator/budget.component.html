@@ -190,11 +190,8 @@
                 <mat-card-title>Which paycheck pays which bill</mat-card-title>
             </mat-card-header>
             <mat-card-content>
-                <mat-form-field class="w-full no-print">
-                    <mat-label>Next payday</mat-label>
-                    <input matInput type="date" [ngModel]="nextPaydayIso()" (ngModelChange)="setPayday($event)" [min]="'2000-01-01'">
-                    <mat-hint>Saved with {{ salary()?.name }}, shared by all its budgets</mat-hint>
-                </mat-form-field>
+                <app-date-field class="no-print" label="Next payday" [value]="nextPaydayIso()" (valueChange)="setPayday($event)"
+                    [hint]="'Saved with ' + salary()?.name + ', shared by all its budgets'" />
                 @if (paycheckPlan(); as plan) {
                 @if (!hasDueDays()) {
                 <p class="muted text-sm">No monthly bills with a due day or a paycheck yet. Set one when you edit an item.</p>

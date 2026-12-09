@@ -61,6 +61,7 @@ test('budget: items, per paycheck totals and paycheck plan', async ({ page }) =>
 
     // The payday is saved on the salary; every two weeks from Jan 8 -> Jan 22 is January's 2nd.
     await page.getByLabel('Next payday').fill('2027-01-08');
+    await page.getByLabel('Next payday').press('Tab');
     await expect(page.getByText('Rent · due Feb 1')).toBeVisible();
     await expect(page.getByRole('listitem').filter({ hasText: 'Fri, Jan 22' }).getByText('Car · 2nd paycheck')).toBeVisible();
     await expect(page.getByText(/Extra paycheck months/)).toBeVisible();

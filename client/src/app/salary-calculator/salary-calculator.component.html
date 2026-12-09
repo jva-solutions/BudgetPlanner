@@ -60,10 +60,7 @@
                         </mat-select>
                     </mat-form-field>
 
-                    <mat-form-field class="mb-0" subscriptSizing="dynamic">
-                        <mat-label>Next payday (optional)</mat-label>
-                        <input matInput type="date" [formField]="salaryForm.nextPayday" [min]="'2000-01-01'" aria-describedby="payday-note">
-                    </mat-form-field>
+                    <app-date-field label="Next payday (optional)" [formField]="salaryForm.nextPayday" describedBy="payday-note" />
                     <p id="payday-note" class="muted text-xs mt-1 mb-4" aria-live="polite">
                         @if (upcomingPaydays().length) {
                         @if (model().payFrequency === 'SemiMonthly') { Paid on {{ semiMonthlyText() }} of each month. }

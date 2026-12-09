@@ -57,10 +57,7 @@
                             </mat-select>
                         </mat-form-field>
                     </div>
-                    <mat-form-field>
-                        <mat-label>First payment</mat-label>
-                        <input matInput type="date" [formField]="loanForm.startDate">
-                    </mat-form-field>
+                    <app-date-field label="First payment" [formField]="loanForm.startDate" />
                     <mat-form-field>
                         <mat-label>Extra payment each month</mat-label>
                         <span matTextPrefix>$&nbsp;</span>
