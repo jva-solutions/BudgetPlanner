@@ -40,6 +40,21 @@ const isObject = (v: unknown): v is Record<string, any> => typeof v === 'object'
 const str = (v: unknown, fallback = '') => typeof v === 'string' ? v : fallback;
 const num = (v: unknown, fallback = 0) => typeof v === 'number' && Number.isFinite(v) ? v : fallback;
 const now = () => new Date().toISOString();
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Earlier versions kept the payday on each budget. Gives a salary without a payday the one
+ * from its first budget that has one. `budgets` are raw records, so the old field can be read.
+ */
+export function movePaydaysToSalaries(salaries: SavedSalary[], budgets: unknown[]): SavedSalary[] {
+    return salaries.map(s => {
+        if (s.inputs.nextPayday) {
+            return s;
+        }
+        const old = budgets.find(b => isObject(b) && b['salaryId'] === s.id && ISO_DATE.test(str(b['nextPayday'])));
+        return old ? { ...s, inputs: { ...s.inputs, nextPayday: (old as any).nextPayday } } : s;
+    });
+}
 
 /** Fills missing fields with defaults so older or hand-edited files still load. */
 function mergeDefaults<T extends object>(defaults: T, value: unknown): T {
@@ -65,6 +80,7 @@ export function cleanSalary(value: unknown, tax: TaxYearData): SavedSalary | nul
     }
     const inputs = mergeDefaults(DEFAULT_SALARY_INPUTS, value['inputs']);
     inputs.state = normalizeStateCode(inputs.state, tax) ?? DEFAULT_SALARY_INPUTS.state;
+    inputs.nextPayday = ISO_DATE.test(inputs.nextPayday) ? inputs.nextPayday : '';
     return {
         id: str(value['id']) || newId(),
         name: str(value['name'], 'Salary'),
@@ -93,6 +109,7 @@ function cleanItem(value: unknown): BudgetItem | null {
     }
     const frequency = str(value['frequency'], 'Monthly') as Frequency;
     const dueDay = num(value['dueDay'], 0);
+    const paycheck = num(value['paycheck'], 0);
     return {
         id: str(value['id']) || newId(),
         name: str(value['name'], 'Item'),
@@ -100,6 +117,7 @@ function cleanItem(value: unknown): BudgetItem | null {
         frequency: frequency in PERIODS_PER_YEAR ? frequency : 'Monthly',
         category: str(value['category'], 'Other') || 'Other',
         dueDay: dueDay >= 1 && dueDay <= 31 ? Math.round(dueDay) : null,
+        paycheck: !(dueDay >= 1 && dueDay <= 31) && [1, 2, 3, 4, -1].includes(paycheck) ? paycheck : null,
         included: value['included'] !== false,
     };
 }
@@ -123,7 +141,6 @@ export function cleanBudget(value: unknown): Budget | null {
         return null;
     }
     const list = <T>(v: unknown, clean: (x: unknown) => T | null) => Array.isArray(v) ? v.map(clean).filter((x): x is T => x !== null) : [];
-    const payday = str(value['nextPayday']);
     return {
         id: str(value['id']) || newId(),
         salaryId: value['salaryId'],
@@ -131,7 +148,6 @@ export function cleanBudget(value: unknown): Budget | null {
         items: list(value['items'], cleanItem),
         goals: list(value['goals'], cleanGoal),
         customCategories: Array.isArray(value['customCategories']) ? value['customCategories'].filter((c: unknown) => typeof c === 'string') : [],
-        nextPayday: /^\d{4}-\d{2}-\d{2}$/.test(payday) ? payday : null,
         createdAt: str(value['createdAt']) || now(),
         updatedAt: str(value['updatedAt']) || now(),
     };
@@ -152,7 +168,9 @@ export function parseExport(text: string, tax: TaxYearData): ExportFile {
         throw new Error('This file was made by a newer version of the app. Update the app and try again.');
     }
     const arr = (v: unknown) => Array.isArray(v) ? v : [];
-    const salaries = arr(raw['salaries']).map(s => cleanSalary(s, tax)).filter((s): s is SavedSalary => s !== null);
+    const salaries = movePaydaysToSalaries(
+        arr(raw['salaries']).map(s => cleanSalary(s, tax)).filter((s): s is SavedSalary => s !== null),
+        arr(raw['budgets']));
     const salaryIds = new Set(salaries.map(s => s.id));
     return {
         app: 'budget-planner',

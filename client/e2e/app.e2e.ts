@@ -43,6 +43,7 @@ test('budget: items, per paycheck totals and paycheck plan', async ({ page }) =>
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('textbox', { name: 'Name' }).fill('Rent');
     await dialog.getByRole('spinbutton', { name: 'Amount' }).fill('1300');
+    await choose(page, "When it's paid", 'By a due date');
     await dialog.getByRole('spinbutton', { name: 'Due day of the month' }).fill('1');
     await dialog.getByRole('button', { name: 'Save' }).click();
 
@@ -50,8 +51,18 @@ test('budget: items, per paycheck totals and paycheck plan', async ({ page }) =>
     await expect(page.getByLabel('Budget summary')).toContainText('$600.00');
     await expect(page.getByLabel('Budget summary')).toContainText('$1,338.08');
 
+    await page.getByRole('button', { name: 'Add item' }).click();
+    await dialog.getByRole('textbox', { name: 'Name' }).fill('Car');
+    await dialog.getByRole('spinbutton', { name: 'Amount' }).fill('250');
+    await choose(page, "When it's paid", 'From a paycheck');
+    await choose(page, 'Paycheck of the month', '2nd paycheck');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('row', { name: /Car/ })).toContainText('2nd paycheck');
+
+    // The payday is saved on the salary; every two weeks from Jan 8 -> Jan 22 is January's 2nd.
     await page.getByLabel('Next payday').fill('2027-01-08');
     await expect(page.getByText('Rent · due Feb 1')).toBeVisible();
+    await expect(page.getByRole('listitem').filter({ hasText: 'Fri, Jan 22' }).getByText('Car · 2nd paycheck')).toBeVisible();
     await expect(page.getByText(/Extra paycheck months/)).toBeVisible();
 
     await page.getByRole('button', { name: 'Add goal' }).click();

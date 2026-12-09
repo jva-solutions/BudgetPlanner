@@ -96,7 +96,7 @@
                                 <th scope="col" class="num">Amount</th>
                                 <th scope="col" class="num">Per month</th>
                                 <th scope="col" class="num">Per paycheck</th>
-                                <th scope="col" class="num">Due</th>
+                                <th scope="col">When paid</th>
                                 <th scope="col" class="no-print"><span class="sr-only">Actions</span></th>
                             </tr>
                         </thead>
@@ -109,7 +109,7 @@
                                 <td class="num">{{ item.amount | currency }} <span class="muted text-xs block">{{ frequencyLabels[item.frequency] }}</span></td>
                                 <td class="num">{{ monthly(item) | currency }}</td>
                                 <td class="num">{{ perPaycheck(item) | currency }}</td>
-                                <td class="num">{{ item.dueDay ? item.dueDay : '—' }}</td>
+                                <td>{{ whenPaid(item) || '—' }}</td>
                                 <td class="no-print whitespace-nowrap">
                                     <button matIconButton type="button" (click)="editItem(item)" [attr.aria-label]="'Edit ' + item.name"><mat-icon fontIcon="edit"></mat-icon></button>
                                     <button matIconButton type="button" (click)="deleteItem(item)" [attr.aria-label]="'Delete ' + item.name"><mat-icon fontIcon="delete"></mat-icon></button>
@@ -192,12 +192,12 @@
             <mat-card-content>
                 <mat-form-field class="w-full no-print">
                     <mat-label>Next payday</mat-label>
-                    <input matInput type="date" [ngModel]="budget()!.nextPayday ?? ''" (ngModelChange)="setPayday($event)" [min]="'2000-01-01'">
-                    <mat-hint>Add due days to monthly bills to plan them here</mat-hint>
+                    <input matInput type="date" [ngModel]="nextPaydayIso()" (ngModelChange)="setPayday($event)" [min]="'2000-01-01'">
+                    <mat-hint>Saved with {{ salary()?.name }}, shared by all its budgets</mat-hint>
                 </mat-form-field>
                 @if (paycheckPlan(); as plan) {
                 @if (!hasDueDays()) {
-                <p class="muted text-sm">No monthly bills with a due day yet.</p>
+                <p class="muted text-sm">No monthly bills with a due day or a paycheck yet. Set one when you edit an item.</p>
                 }
                 <ol class="paycheck-list">
                     @for (p of plan.paychecks; track p.payday.getTime()) {
@@ -206,7 +206,7 @@
                         @if (p.bills.length) {
                         <ul class="text-sm">
                             @for (bill of p.bills; track bill.item.id + bill.dueDate.getTime()) {
-                            <li class="flex justify-between"><span>{{ bill.item.name }} · due {{ bill.dueDate | date:'MMM d' }}</span><span class="tabular">{{ bill.item.amount | currency }}</span></li>
+                            <li class="flex justify-between"><span>{{ bill.item.name }} · @if (bill.item.dueDay) { due {{ bill.dueDate | date:'MMM d' }} } @else { {{ whenPaid(bill.item) }} }</span><span class="tabular">{{ bill.item.amount | currency }}</span></li>
                             }
                         </ul>
                         } @else {

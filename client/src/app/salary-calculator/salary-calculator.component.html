@@ -60,6 +60,19 @@
                         </mat-select>
                     </mat-form-field>
 
+                    <mat-form-field class="mb-0" subscriptSizing="dynamic">
+                        <mat-label>Next payday (optional)</mat-label>
+                        <input matInput type="date" [formField]="salaryForm.nextPayday" [min]="'2000-01-01'" aria-describedby="payday-note">
+                    </mat-form-field>
+                    <p id="payday-note" class="muted text-xs mt-1 mb-4" aria-live="polite">
+                        @if (upcomingPaydays().length) {
+                        @if (model().payFrequency === 'SemiMonthly') { Paid on {{ semiMonthlyText() }} of each month. }
+                        Next paydays: @for (d of upcomingPaydays(); track d.getTime(); let last = $last) { {{ d | date:'EEE, MMM d' }}{{ last ? '.' : ' · ' }} }
+                        } @else {
+                        Plans which paycheck pays each bill in your budgets. A past date moves forward on its own.
+                        }
+                    </p>
+
                     <mat-form-field>
                         <mat-label>Filing status</mat-label>
                         <mat-select [formField]="salaryForm.filingStatus">

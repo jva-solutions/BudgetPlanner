@@ -165,6 +165,7 @@ export class AmortizationCalculatorComponent {
             frequency: 'Monthly',
             category: this.usesPrice() && this.hasExtras() ? 'Housing' : 'Debt',
             dueDay: Number(this.model().startDate.slice(8, 10)) || null,
+            paycheck: null,
             included: true,
         };
         await this.data.upsertItem(c.budget.id, item);

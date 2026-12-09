@@ -91,6 +91,7 @@ struct SalaryView: View {
             Picker("Paid", selection: $inputs.payFrequency) {
                 ForEach(Frequency.payFrequencies) { Text($0.label).tag($0) }
             }
+            PaydayRow(nextPayday: $inputs.nextPayday, payFrequency: inputs.payFrequency)
             Picker("Filing status", selection: $inputs.filingStatus) {
                 ForEach(FilingStatus.allCases) { Text($0.label).tag($0) }
             }
@@ -254,6 +255,52 @@ struct PaycheckChart: View {
                 .font(.footnote)
                 .accessibilityElement(children: .combine)
             }
+        }
+    }
+}
+
+/// Optional "next payday" with a preview of the next few, so the schedule can be checked.
+struct PaydayRow: View {
+    @Binding var nextPayday: String
+    let payFrequency: Frequency
+
+    private var upcoming: [Date] {
+        guard let anchor = CalendarDay.date(nextPayday) else { return [] }
+        let first = BudgetCalculator.nextPayday(anchor: anchor, payFrequency: payFrequency)
+        let p = CalendarDay.parts(first)
+        return Array(paydays(from: first, payFrequency: payFrequency, until: CalendarDay.make(p.year + 1, p.month, p.day)).prefix(4))
+    }
+
+    private var note: String {
+        guard !upcoming.isEmpty else {
+            return "Plans which paycheck pays each bill in your budgets. A past date moves forward on its own."
+        }
+        var text = ""
+        if payFrequency == .semiMonthly {
+            let (a, b) = semiMonthlyDays(CalendarDay.date(nextPayday))
+            text = "Paid on the \(ordinal(a)) and \(b.map { "the \(ordinal($0))" } ?? "the last day") of each month. "
+        }
+        return text + "Next paydays: " + upcoming.map { $0.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) }.joined(separator: " · ") + "."
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if CalendarDay.date(nextPayday) != nil {
+                HStack {
+                    DatePicker("Next payday", selection: Binding(
+                        get: { CalendarDay.date(nextPayday) ?? Date() },
+                        set: { nextPayday = CalendarDay.iso($0) }), displayedComponents: .date)
+                    Button("Remove next payday", systemImage: "xmark.circle.fill") { nextPayday = "" }
+                        .labelStyle(.iconOnly)
+                        .foregroundStyle(.secondary)
+                        .buttonStyle(.borderless)
+                }
+            } else {
+                LabeledContent("Next payday") {
+                    Button("Add") { nextPayday = CalendarDay.iso(Date()) }.buttonStyle(.borderless)
+                }
+            }
+            Text(note).font(.caption).foregroundStyle(.secondary)
         }
     }
 }

@@ -1,9 +1,9 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Budget, BudgetItem, SavingsGoal } from '../_calc/budget';
 import { LoanInputs } from '../_calc/amortization';
-import { calculateSalary, SalaryInputs, SalaryResult } from '../_calc/salary';
+import { calculateSalary, DEFAULT_SALARY_INPUTS, SalaryInputs, SalaryResult } from '../_calc/salary';
 import { STORAGE_BACKEND, STORE_NAMES } from '../_storage/backend';
-import { ExportFile, newId, parseExport, SavedLoan, SavedSalary, SCHEMA_VERSION } from '../_storage/records';
+import { ExportFile, movePaydaysToSalaries, newId, parseExport, SavedLoan, SavedSalary, SCHEMA_VERSION } from '../_storage/records';
 import { TaxDataService } from './taxData.service';
 
 const byUpdated = <T extends { updatedAt: string }>(list: T[]) => [...list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -47,7 +47,9 @@ export class AppDataService {
                 this.backend.getAll<Budget>('budgets'),
                 this.backend.getAll<SavedLoan>('loans'),
             ]);
-            this.salaries.set(byUpdated(salaries));
+            // Fill fields added after a record was saved, and carry over paydays from old budgets.
+            const filled = salaries.map(s => ({ ...s, inputs: { ...DEFAULT_SALARY_INPUTS, ...s.inputs } }));
+            this.salaries.set(byUpdated(movePaydaysToSalaries(filled, budgets)));
             this.budgets.set(byUpdated(budgets));
             this.loans.set(byUpdated(loans));
         } catch (e) {
@@ -106,7 +108,6 @@ export class AppDataService {
             items: (copyFrom?.items ?? []).map(i => ({ ...i, id: newId() })),
             goals: (copyFrom?.goals ?? []).map(g => ({ ...g, id: newId() })),
             customCategories: [...(copyFrom?.customCategories ?? [])],
-            nextPayday: copyFrom?.nextPayday ?? null,
             createdAt: now(),
             updatedAt: now(),
         };

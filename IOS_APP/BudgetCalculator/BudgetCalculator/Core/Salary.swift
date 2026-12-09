@@ -43,6 +43,9 @@ nonisolated struct SalaryInputs: Codable, Hashable, Sendable {
     /// Any other after-tax deduction.
     var other = DeductionAmount(mode: .amount, value: 0)
     var otherLabel: String = ""
+    /// A payday (yyyy-mm-dd), or "" if not given. Plans which paycheck pays each bill in every
+    /// budget built on this salary. A past date is rolled forward by the pay schedule.
+    var nextPayday: String = ""
 }
 
 nonisolated struct SalaryLine: Identifiable, Hashable, Sendable {

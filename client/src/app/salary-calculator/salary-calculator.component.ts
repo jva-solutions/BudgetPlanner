@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { form, FormField, max, min } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
@@ -22,6 +22,7 @@ import { calculateSalary, DEFAULT_SALARY_INPUTS, SalaryInputs, SalaryResult } fr
 import { FILING_STATUS_LABELS, FilingStatus } from '../_core/_calc/taxData';
 import { FREQUENCY_LABELS, PAY_FREQUENCIES } from '../_core/_calc/frequencies';
 import { SavedSalary } from '../_core/_storage/records';
+import { nextPayday, ordinal, parseIsoDate, paydays, semiMonthlyDays } from '../_core/_calc/budget';
 import { downloadCsv, slug } from '../_shared/download';
 
 type DeductionKey = 'medical' | 'dentalVision' | 'retirement' | 'roth' | 'other';
@@ -36,7 +37,7 @@ interface ChartSegment {
 @Component({
     selector: 'app-salary-calculator',
     imports: [FormField, RouterLink, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule,
-        MatCardModule, MatSlideToggleModule, MatMenuModule, MatCheckboxModule, MatExpansionModule, CurrencyPipe, DecimalPipe],
+        MatCardModule, MatSlideToggleModule, MatMenuModule, MatCheckboxModule, MatExpansionModule, CurrencyPipe, DatePipe, DecimalPipe],
     templateUrl: './salary-calculator.component.html',
 })
 export class SalaryCalculatorComponent {
@@ -82,6 +83,22 @@ export class SalaryCalculatorComponent {
         } catch {
             return null;
         }
+    });
+    /** The next few paydays from the date entered, so the user can check the schedule is right. */
+    upcomingPaydays = computed(() => {
+        const { nextPayday: anchor, payFrequency } = this.model();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(anchor)) {
+            return [];
+        }
+        const first = nextPayday(parseIsoDate(anchor), payFrequency);
+        const until = new Date(first.getFullYear() + 1, first.getMonth(), first.getDate());
+        return paydays(first, payFrequency, until).slice(0, 4);
+    });
+    /** "the 15th and the last day", for twice-a-month pay. */
+    semiMonthlyText = computed(() => {
+        const anchor = this.model().nextPayday;
+        const [a, b] = semiMonthlyDays(anchor ? parseIsoDate(anchor) : null);
+        return `the ${ordinal(a)} and ${b === null ? 'the last day' : 'the ' + ordinal(b)}`;
     });
     hasPay = computed(() => (this.result()?.grossYearly ?? 0) > 0);
     frequencyLabel = computed(() => FREQUENCY_LABELS[this.model().payFrequency]);

@@ -15,7 +15,8 @@ struct ItemEditor: View {
     let onSave: (BudgetItem) -> Void
     let onDelete: () -> Void
 
-    @State private var hasDueDay = false
+    private enum Timing: Hashable { case none, dueDay, paycheck }
+    @State private var timing: Timing = .none
     @State private var newCategory = ""
 
     var body: some View {
@@ -41,11 +42,25 @@ struct ItemEditor: View {
                 }
                 if item.frequency == .monthly {
                     Section {
-                        Toggle("Has a due date", isOn: $hasDueDay)
-                        if hasDueDay {
+                        Picker("When it's paid", selection: $timing) {
+                            Text("No set date").tag(Timing.none)
+                            Text("By a due date").tag(Timing.dueDay)
+                            Text("From a paycheck").tag(Timing.paycheck)
+                        }
+                        switch timing {
+                        case .dueDay:
                             Stepper("Due on the \((item.dueDay ?? 1).ordinal)", value: Binding(
                                 get: { item.dueDay ?? 1 }, set: { item.dueDay = $0 }), in: 1...31)
+                        case .paycheck:
+                            Picker("Paycheck of the month", selection: Binding(
+                                get: { item.paycheck ?? 1 }, set: { item.paycheck = $0 })) {
+                                ForEach([1, 2, 3, 4, -1], id: \.self) { Text(paycheckLabel($0)).tag($0) }
+                            }
+                        case .none:
+                            EmptyView()
                         }
+                    } footer: {
+                        if timing == .paycheck { Text("In a month with fewer paychecks, it comes out of the last one.") }
                     }
                 }
                 Toggle("Count it in the budget", isOn: $item.included)
@@ -56,7 +71,7 @@ struct ItemEditor: View {
             .navigationTitle(isNew ? "Add item" : "Edit item")
             .navigationBarTitleDisplayMode(.inline)
             .keyboardDoneButton()
-            .onAppear { hasDueDay = item.dueDay != nil }
+            .onAppear { timing = item.dueDay != nil ? .dueDay : item.paycheck != nil ? .paycheck : .none }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -64,7 +79,9 @@ struct ItemEditor: View {
                         var saved = item
                         saved.name = saved.name.trimmingCharacters(in: .whitespaces)
                         saved.amount = max(0, saved.amount)
-                        saved.dueDay = saved.frequency == .monthly && hasDueDay ? (saved.dueDay ?? 1) : nil
+                        let monthly = saved.frequency == .monthly
+                        saved.dueDay = monthly && timing == .dueDay ? (saved.dueDay ?? 1) : nil
+                        saved.paycheck = monthly && timing == .paycheck ? (saved.paycheck ?? 1) : nil
                         onSave(saved)
                         dismiss()
                     }

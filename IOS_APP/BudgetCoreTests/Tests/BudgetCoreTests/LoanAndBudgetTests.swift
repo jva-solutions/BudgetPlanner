@@ -72,8 +72,8 @@ struct LoanTests {
 @Suite("Budget")
 struct BudgetTests {
     func item(_ name: String, _ amount: Double, _ frequency: Frequency = .monthly, category: String = "Other",
-              due: Int? = nil, included: Bool = true) -> BudgetItem {
-        BudgetItem(id: name, name: name, amount: amount, frequency: frequency, category: category, dueDay: due, included: included)
+              due: Int? = nil, paycheck: Int? = nil, included: Bool = true) -> BudgetItem {
+        BudgetItem(id: name, name: name, amount: amount, frequency: frequency, category: category, dueDay: due, paycheck: paycheck, included: included)
     }
 
     @Test func summary() {
@@ -111,6 +111,57 @@ struct BudgetTests {
         #expect(plan.uncovered.map(\.item.name) == ["Rent"])
     }
 
+    @Test func semiMonthlyFromEnteredDay() {
+        #expect(semiMonthlyDays(nil) == (15, nil))
+        #expect(semiMonthlyDays(day("2027-01-15")) == (15, nil))
+        #expect(semiMonthlyDays(day("2027-01-31")) == (15, nil))
+        #expect(semiMonthlyDays(day("2027-02-28")) == (15, nil))
+        #expect(semiMonthlyDays(day("2027-01-01")) == (1, 15))
+        #expect(semiMonthlyDays(day("2027-01-05")) == (5, 20))
+        #expect(semiMonthlyDays(day("2027-01-20")) == (5, 20))
+        #expect(paydays(from: day("2027-01-01"), payFrequency: .semiMonthly, until: day("2027-02-28")).map(CalendarDay.iso)
+                == ["2027-01-01", "2027-01-15", "2027-02-01", "2027-02-15"])
+        #expect(paydays(from: day("2027-01-14"), payFrequency: .semiMonthly, until: day("2027-02-28")).map(CalendarDay.iso)
+                == ["2027-01-14", "2027-01-29", "2027-02-14", "2027-02-28"])
+    }
+
+    @Test func paydaysFromAnyKnownPayday() {
+        let anchor = day("2027-01-08")
+        #expect(paydaysBetween(anchor: anchor, payFrequency: .biWeekly, from: day("2026-12-01"), until: day("2026-12-31")).map(CalendarDay.iso)
+                == ["2026-12-11", "2026-12-25"])
+        #expect(paydaysBetween(anchor: anchor, payFrequency: .weekly, from: day("2027-02-01"), until: day("2027-02-10")).map(CalendarDay.iso)
+                == ["2027-02-05"])
+        #expect(paydaysBetween(anchor: day("2027-01-31"), payFrequency: .monthly, from: day("2027-04-01"), until: day("2027-05-31")).map(CalendarDay.iso)
+                == ["2027-04-30", "2027-05-31"])
+    }
+
+    @Test func rollsPastPaydayForward() {
+        let today = day("2027-03-10")
+        #expect(CalendarDay.iso(nextPayday(anchor: day("2027-01-08"), payFrequency: .biWeekly, today: today)) == "2027-03-19")
+        #expect(CalendarDay.iso(nextPayday(anchor: day("2027-01-15"), payFrequency: .semiMonthly, today: today)) == "2027-03-15")
+        #expect(CalendarDay.iso(nextPayday(anchor: day("2027-01-31"), payFrequency: .monthly, today: today)) == "2027-03-31")
+        #expect(CalendarDay.iso(nextPayday(anchor: day("2027-03-10"), payFrequency: .weekly, today: today)) == "2027-03-10")
+        #expect(CalendarDay.iso(nextPayday(anchor: day("2027-04-02"), payFrequency: .biWeekly, today: today)) == "2027-04-02")
+    }
+
+    @Test func itemsPaidFromAPaycheckOfTheMonth() {
+        let items = [item("Rent", 1200, paycheck: 1), item("Car", 300, paycheck: 2), item("Savings", 100, paycheck: -1), item("Gym", 40, paycheck: 3)]
+        let plan = planPaychecks(items: items, firstPayday: day("2027-01-08"), payFrequency: .biWeekly, months: 2)
+        func names(_ iso: String) -> [String] { plan.paychecks.first { CalendarDay.iso($0.payday) == iso }!.bills.map(\.item.name) }
+        #expect(plan.paychecks.map { CalendarDay.iso($0.payday) } == ["2027-01-08", "2027-01-22", "2027-02-05", "2027-02-19", "2027-03-05"])
+        #expect(names("2027-01-08") == ["Rent"])
+        #expect(names("2027-01-22") == ["Car", "Gym", "Savings"])
+        #expect(names("2027-02-05") == ["Rent"])
+        #expect(names("2027-03-05") == ["Rent"])
+        #expect(plan.uncovered.isEmpty)
+    }
+
+    @Test func skipsPaycheckThatAlreadyWentOut() {
+        let plan = planPaychecks(items: [item("Rent", 1200, paycheck: 1)], firstPayday: day("2027-01-22"), payFrequency: .biWeekly, months: 1)
+        #expect(plan.paychecks.map { "\(CalendarDay.iso($0.payday)) \($0.bills.map(\.item.name))" }
+                == [#"2027-01-22 []"#, #"2027-02-05 ["Rent"]"#, #"2027-02-19 []"#])
+    }
+
     @Test func extraPaychecks() {
         #expect(extraPaycheckMonths(firstPayday: day("2027-01-01"), payFrequency: .biWeekly).map { CalendarDay.iso($0.month) }
                 == ["2027-01-01", "2027-07-01", "2027-12-01"])
@@ -135,9 +186,24 @@ struct BackupTests {
         #expect(file.loans.first?.inputs.term == 5)
     }
 
+    @Test func movesOldBudgetPaydayToSalary() throws {
+        let json = """
+        {"app":"budget-planner","schemaVersion":1,
+         "salaries":[{"id":"a","name":"Job","inputs":{"annualSalary":40000}},{"id":"z","name":"Has one","inputs":{"nextPayday":"2027-02-01"}}],
+         "budgets":[{"id":"b","salaryId":"a","name":"Home","nextPayday":"2027-01-08",
+                     "items":[{"id":"i","name":"Rent","amount":900,"frequency":"Monthly","category":"Housing","paycheck":2,"included":true}]},
+                    {"id":"c","salaryId":"z","name":"Other","nextPayday":"2027-03-01"}],
+         "loans":[]}
+        """
+        let file = try parseExport(Data(json.utf8), tax: Shared.tax2026)
+        #expect(file.salaries.map(\.inputs.nextPayday) == ["2027-01-08", "2027-02-01"])
+        #expect(file.budgets.first?.items.first?.paycheck == 2)
+    }
+
     @Test func roundTripsThroughCodable() throws {
         var inputs = SalaryInputs()
         inputs.state = "NY"
+        inputs.nextPayday = "2027-01-08"
         let file = ExportFile(exportedAt: nowISO(), salaries: [SavedSalary(id: "x", name: "Job", inputs: inputs, createdAt: "", updatedAt: "")],
                               budgets: [], loans: [])
         let back = try parseExport(JSONEncoder().encode(file), tax: Shared.tax2026)

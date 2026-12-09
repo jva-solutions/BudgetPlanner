@@ -1,7 +1,7 @@
-import { BudgetItem, extraPaycheckMonths, itemMonthly, paydays, planGoal, planPaychecks, summarizeBudget, toIsoDate } from './budget';
+import { BudgetItem, extraPaycheckMonths, itemMonthly, nextPayday, paydays, paydaysBetween, planGoal, planPaychecks, semiMonthlyDays, summarizeBudget, toIsoDate } from './budget';
 
 const item = (o: Partial<BudgetItem>): BudgetItem => ({
-    id: Math.random().toString(), name: 'x', amount: 0, frequency: 'Monthly', category: 'Other', dueDay: null, included: true, ...o,
+    id: Math.random().toString(), name: 'x', amount: 0, frequency: 'Monthly', category: 'Other', dueDay: null, paycheck: null, included: true, ...o,
 });
 
 describe('budget summary', () => {
@@ -70,5 +70,65 @@ describe('paycheck planning', () => {
         const months = extraPaycheckMonths(new Date(2027, 0, 1), 'BiWeekly', 12);
         expect(months.map(m => toIsoDate(m.month))).toEqual(['2027-01-01', '2027-07-01', '2027-12-01']);
         expect(extraPaycheckMonths(new Date(2027, 0, 1), 'Monthly')).toEqual([]);
+    });
+
+    it('works out twice-a-month paydays from the date entered', () => {
+        expect(semiMonthlyDays(null)).toEqual([15, null]);
+        expect(semiMonthlyDays(new Date(2027, 0, 15))).toEqual([15, null]);
+        expect(semiMonthlyDays(new Date(2027, 0, 31))).toEqual([15, null]);
+        expect(semiMonthlyDays(new Date(2027, 1, 28))).toEqual([15, null]);
+        expect(semiMonthlyDays(new Date(2027, 0, 1))).toEqual([1, 15]);
+        expect(semiMonthlyDays(new Date(2027, 0, 5))).toEqual([5, 20]);
+        expect(semiMonthlyDays(new Date(2027, 0, 20))).toEqual([5, 20]);
+        expect(paydays(new Date(2027, 0, 1), 'SemiMonthly', new Date(2027, 1, 28)).map(toIsoDate))
+            .toEqual(['2027-01-01', '2027-01-15', '2027-02-01', '2027-02-15']);
+        expect(paydays(new Date(2027, 0, 14), 'SemiMonthly', new Date(2027, 1, 28)).map(toIsoDate))
+            .toEqual(['2027-01-14', '2027-01-29', '2027-02-14', '2027-02-28']);
+    });
+
+    it('finds paydays in any range from one known payday, before or after it', () => {
+        const anchor = new Date(2027, 0, 8);
+        expect(paydaysBetween(anchor, 'BiWeekly', new Date(2026, 11, 1), new Date(2026, 11, 31)).map(toIsoDate))
+            .toEqual(['2026-12-11', '2026-12-25']);
+        expect(paydaysBetween(anchor, 'Weekly', new Date(2027, 1, 1), new Date(2027, 1, 10)).map(toIsoDate))
+            .toEqual(['2027-02-05']);
+        expect(paydaysBetween(new Date(2027, 0, 31), 'Monthly', new Date(2027, 3, 1), new Date(2027, 4, 31)).map(toIsoDate))
+            .toEqual(['2027-04-30', '2027-05-31']);
+    });
+
+    it('rolls a past payday forward to the next one', () => {
+        const today = new Date(2027, 2, 10);
+        expect(toIsoDate(nextPayday(new Date(2027, 0, 8), 'BiWeekly', today))).toBe('2027-03-19');
+        expect(toIsoDate(nextPayday(new Date(2027, 0, 15), 'SemiMonthly', today))).toBe('2027-03-15');
+        expect(toIsoDate(nextPayday(new Date(2027, 0, 31), 'Monthly', today))).toBe('2027-03-31');
+        expect(toIsoDate(nextPayday(new Date(2027, 2, 10), 'Weekly', today))).toBe('2027-03-10');
+        // A future date is kept: it is the next payday.
+        expect(toIsoDate(nextPayday(new Date(2027, 3, 2), 'BiWeekly', today))).toBe('2027-04-02');
+    });
+
+    it('puts items on the paycheck of the month they are paid from', () => {
+        const rent = item({ name: 'Rent', amount: 1200, paycheck: 1 });
+        const car = item({ name: 'Car', amount: 300, paycheck: 2 });
+        const extra = item({ name: 'Savings', amount: 100, paycheck: -1 });
+        const later = item({ name: 'Gym', amount: 40, paycheck: 3 });
+        // Every two weeks from Jan 8, 2027: Jan 8, 22 | Feb 5, 19 | Mar 5, 19 (window ends Mar 7).
+        const { paychecks, uncovered } = planPaychecks([rent, car, extra, later], new Date(2027, 0, 8), 'BiWeekly', 2);
+        const names = (iso: string) => paychecks.find(p => toIsoDate(p.payday) === iso)!.bills.map(b => b.item.name);
+        expect(paychecks.map(p => toIsoDate(p.payday))).toEqual(['2027-01-08', '2027-01-22', '2027-02-05', '2027-02-19', '2027-03-05']);
+        expect(names('2027-01-08')).toEqual(['Rent']);
+        // Only two paychecks in January, so "3rd" falls back to the last one.
+        expect(names('2027-01-22')).toEqual(['Car', 'Gym', 'Savings']);
+        expect(names('2027-02-05')).toEqual(['Rent']);
+        expect(names('2027-03-05')).toEqual(['Rent']);
+        expect(uncovered).toEqual([]);
+    });
+
+    it('skips paycheck items whose paycheck this month already went out', () => {
+        const rent = item({ name: 'Rent', amount: 1200, paycheck: 1 });
+        // First payday Jan 22: the 1st January paycheck (Jan 8) is in the past.
+        const { paychecks } = planPaychecks([rent], new Date(2027, 0, 22), 'BiWeekly', 1);
+        expect(paychecks.map(p => [toIsoDate(p.payday), p.bills.map(b => b.item.name)])).toEqual([
+            ['2027-01-22', []], ['2027-02-05', ['Rent']], ['2027-02-19', []],
+        ]);
     });
 });

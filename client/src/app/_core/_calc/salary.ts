@@ -34,6 +34,11 @@ export interface SalaryInputs {
     /** Any other after-tax deduction. */
     other: DeductionAmount;
     otherLabel: string;
+    /**
+     * A payday (yyyy-mm-dd), or '' if not given. Plans which paycheck pays each bill in every
+     * budget built on this salary. A past date is rolled forward by the pay schedule.
+     */
+    nextPayday: string;
 }
 
 export const DEFAULT_SALARY_INPUTS: SalaryInputs = {
@@ -53,6 +58,7 @@ export const DEFAULT_SALARY_INPUTS: SalaryInputs = {
     roth: { mode: 'percent', value: 0 },
     other: { mode: 'amount', value: 0 },
     otherLabel: '',
+    nextPayday: '',
 };
 
 export interface SalaryLine {

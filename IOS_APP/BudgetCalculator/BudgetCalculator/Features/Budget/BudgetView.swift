@@ -50,8 +50,9 @@ struct BudgetView: View {
                             itemsSection(budget)
                             goalsSection(budget, summary)
                             if !summary.categories.isEmpty { categoriesSection(summary) }
-                            PaycheckPlanSection(budget: budget, payFrequency: payFrequency,
-                                                netPerPaycheck: summary.netPerPaycheck)
+                            if let salary {
+                                PaycheckPlanSection(budget: budget, salary: salary, netPerPaycheck: summary.netPerPaycheck)
+                            }
                         } else if salary != nil {
                             Section {
                                 Text("No budget for \(salary?.name ?? "this salary") yet. You can keep several, for example \"Now\" and \"After the move\".")
@@ -170,7 +171,7 @@ struct BudgetView: View {
                         VStack(alignment: .leading) {
                             Text(item.name).foregroundStyle(.primary)
                             Text("\(item.category) · \(item.amount.asCurrency) \(item.frequency.label.lowercased())"
-                                 + (item.dueDay.map { " · due \($0.ordinal)" } ?? ""))
+                                 + (item.whenPaid.map { " · \($0)" } ?? ""))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
@@ -197,7 +198,7 @@ struct BudgetView: View {
                 }
             }
             Button("Add item", systemImage: "plus") {
-                editingItem = BudgetItem(id: newId(), name: "", amount: 0, frequency: .monthly, category: "Housing", dueDay: nil, included: true)
+                editingItem = BudgetItem(id: newId(), name: "", amount: 0, frequency: .monthly, category: "Housing", dueDay: nil, paycheck: nil, included: true)
             }
         } header: {
             Text("Bills and spending")
@@ -252,21 +253,32 @@ struct BudgetView: View {
     }
 }
 
-/// "Which paycheck pays which bill", plus the extra-paycheck note.
+/// "Which paycheck pays which bill", plus the extra-paycheck note. The payday is saved on the
+/// salary, so every budget built on it shares it.
 private struct PaycheckPlanSection: View {
     @Environment(AppStore.self) private var store
     let budget: Budget
-    let payFrequency: Frequency
+    let salary: SavedSalary
     let netPerPaycheck: Double
+
+    private var payFrequency: Frequency { salary.inputs.payFrequency }
+    /// The salary's payday, rolled forward past today.
+    private var first: Date? {
+        CalendarDay.date(salary.inputs.nextPayday).map { nextPayday(anchor: $0, payFrequency: payFrequency) }
+    }
 
     var body: some View {
         Section {
             DatePicker("Next payday", selection: Binding(
-                get: { budget.nextPayday.flatMap(CalendarDay.date) ?? Date() },
-                set: { date in store.updateBudget(id: budget.id) { $0.nextPayday = CalendarDay.iso(date) } }
+                get: { first ?? Date() },
+                set: { date in
+                    var inputs = salary.inputs
+                    inputs.nextPayday = CalendarDay.iso(date)
+                    store.updateSalary(id: salary.id, inputs: inputs)
+                }
             ), displayedComponents: .date)
 
-            if let first = budget.nextPayday.flatMap(CalendarDay.date) {
+            if let first {
                 let plan = planPaychecks(items: budget.items, firstPayday: first, payFrequency: payFrequency)
                 ForEach(plan.paychecks) { p in
                     VStack(alignment: .leading, spacing: 4) {
@@ -281,7 +293,9 @@ private struct PaycheckPlanSection: View {
                         }
                         ForEach(p.bills) { bill in
                             HStack {
-                                Text("\(bill.item.name) · due \(bill.dueDate.formatted(.dateTime.month(.abbreviated).day()))")
+                                Text("\(bill.item.name) · " + (bill.item.dueDay != nil
+                                    ? "due \(bill.dueDate.formatted(.dateTime.month(.abbreviated).day()))"
+                                    : bill.item.whenPaid ?? ""))
                                 Spacer()
                                 Text(bill.item.amount.asCurrency).monospacedDigit()
                             }
@@ -306,8 +320,17 @@ private struct PaycheckPlanSection: View {
         } header: {
             Text("Which paycheck pays which bill")
         } footer: {
-            Text("Give monthly bills a due day to plan them here.")
+            Text("Saved with \(salary.name), shared by all its budgets. Give monthly bills a due day or a paycheck to plan them here.")
         }
+    }
+}
+
+extension BudgetItem {
+    /// "Due 1st", "2nd paycheck", or nil when not set.
+    var whenPaid: String? {
+        guard frequency == .monthly else { return nil }
+        if let dueDay { return "due \(ordinal(dueDay))" }
+        return paycheck.map(paycheckLabel)
     }
 }
 

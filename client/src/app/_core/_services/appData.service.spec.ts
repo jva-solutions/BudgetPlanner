@@ -27,7 +27,7 @@ describe('AppDataService', () => {
     it('deleting a salary deletes its budgets', async () => {
         const s = await service.addSalary('Job', DEFAULT_SALARY_INPUTS);
         const b = await service.addBudget(s.id, 'Home');
-        await service.upsertItem(b.id, { id: 'i1', name: 'Rent', amount: 1000, frequency: 'Monthly', category: 'Housing', dueDay: 1, included: true });
+        await service.upsertItem(b.id, { id: 'i1', name: 'Rent', amount: 1000, frequency: 'Monthly', category: 'Housing', dueDay: 1, paycheck: null, included: true });
         expect(service.budgets()[0].items.length).toBe(1);
         await service.deleteSalary(s.id);
         expect(service.budgets()).toEqual([]);
@@ -37,7 +37,7 @@ describe('AppDataService', () => {
     it('copies a budget with new ids', async () => {
         const s = await service.addSalary('Job', DEFAULT_SALARY_INPUTS);
         const b = await service.addBudget(s.id, 'A');
-        await service.upsertItem(b.id, { id: 'i1', name: 'Rent', amount: 1000, frequency: 'Monthly', category: 'Housing', dueDay: 1, included: true });
+        await service.upsertItem(b.id, { id: 'i1', name: 'Rent', amount: 1000, frequency: 'Monthly', category: 'Housing', dueDay: 1, paycheck: null, included: true });
         const copy = await service.addBudget(s.id, 'B', service.budgets().find(x => x.id === b.id));
         expect(copy.items[0].name).toBe('Rent');
         expect(copy.items[0].id).not.toBe('i1');
@@ -74,5 +74,25 @@ describe('AppDataService', () => {
         await expect(service.importData('nope', 'merge')).rejects.toThrow('not valid JSON');
         await expect(service.importData('{"app":"other"}', 'merge')).rejects.toThrow('not a Budget Planner export');
         await expect(service.importData('{"app":"budget-planner","schemaVersion":99}', 'merge')).rejects.toThrow('newer version');
+    });
+
+    it('moves a payday saved on an old budget to its salary, on load and on import', async () => {
+        const oldBudget = { id: 'b1', salaryId: 's1', name: 'Home', items: [{ id: 'i1', name: 'Rent', amount: 900, frequency: 'Monthly', category: 'Housing', dueDay: null, paycheck: 2, included: true }],
+            goals: [], customCategories: [], nextPayday: '2027-01-08', createdAt: '', updatedAt: '' };
+        const { nextPayday, ...oldInputs } = DEFAULT_SALARY_INPUTS;
+        const oldSalary = { id: 's1', name: 'Job', inputs: oldInputs, createdAt: '', updatedAt: '' };
+
+        const stored = new MemoryBackend();
+        await stored.put('salaries', oldSalary);
+        await stored.put('budgets', oldBudget);
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ providers: [{ provide: STORAGE_BACKEND, useValue: stored }] });
+        const loaded = TestBed.inject(AppDataService);
+        await loaded.ready;
+        expect(loaded.salaries()[0].inputs.nextPayday).toBe('2027-01-08');
+
+        await service.importData(JSON.stringify({ app: 'budget-planner', schemaVersion: 1, salaries: [oldSalary], budgets: [oldBudget], loans: [] }), 'replace');
+        expect(service.salaries()[0].inputs.nextPayday).toBe('2027-01-08');
+        expect(service.budgets()[0].items[0].paycheck).toBe(2);
     });
 });

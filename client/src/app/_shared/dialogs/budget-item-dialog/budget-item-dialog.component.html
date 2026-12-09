@@ -33,11 +33,35 @@
             <mat-hint>Pick one or type your own</mat-hint>
         </mat-form-field>
         @if (model().frequency === 'Monthly') {
-        <mat-form-field>
-            <mat-label>Due day of the month</mat-label>
-            <input matInput type="number" inputmode="numeric" [formField]="itemForm.dueDay">
-            <mat-hint>1–31, or 0 if it has no due date</mat-hint>
-        </mat-form-field>
+        <div class="grid grid-cols-2 gap-x-3">
+            <mat-form-field>
+                <mat-label>When it's paid</mat-label>
+                <mat-select [formField]="itemForm.timing">
+                    <mat-option value="none">No set date</mat-option>
+                    <mat-option value="dueDay">By a due date</mat-option>
+                    <mat-option value="paycheck">From a paycheck</mat-option>
+                </mat-select>
+            </mat-form-field>
+            @if (model().timing === 'dueDay') {
+            <mat-form-field>
+                <mat-label>Due day of the month</mat-label>
+                <input matInput type="number" inputmode="numeric" [formField]="itemForm.dueDay">
+                <mat-hint>1–31</mat-hint>
+            </mat-form-field>
+            } @else if (model().timing === 'paycheck') {
+            <mat-form-field>
+                <mat-label>Paycheck of the month</mat-label>
+                <mat-select [formField]="itemForm.paycheck">
+                    @for (p of paychecks; track p.value) {
+                    <mat-option [value]="p.value">{{ p.label }}</mat-option>
+                    }
+                </mat-select>
+            </mat-form-field>
+            }
+        </div>
+        @if (model().timing === 'paycheck') {
+        <p class="muted text-xs mb-3">In a month with fewer paychecks, it comes out of the last one.</p>
+        }
         }
     </mat-dialog-content>
 

@@ -98,6 +98,8 @@ nonisolated func cleanSalaryInputs(_ value: Any?, tax: TaxYearData) -> SalaryInp
     i.roth = deduction(o["roth"], i.roth)
     i.other = deduction(o["other"], i.other)
     i.otherLabel = str(o["otherLabel"], i.otherLabel)
+    let payday = str(o["nextPayday"])
+    i.nextPayday = CalendarDay.isValid(payday) ? payday : ""
     return i
 }
 
@@ -122,6 +124,7 @@ nonisolated func cleanLoanInputs(_ value: Any?) -> LoanInputs {
 nonisolated private func cleanItem(_ value: Any?) -> BudgetItem? {
     guard let o = value as? JSON else { return nil }
     let due = Int(num(o["dueDay"]).rounded())
+    let paycheck = Int(num(o["paycheck"]))
     return BudgetItem(
         id: nonEmpty(str(o["id"]), newId),
         name: str(o["name"], "Item"),
@@ -129,6 +132,7 @@ nonisolated private func cleanItem(_ value: Any?) -> BudgetItem? {
         frequency: Frequency(rawValue: str(o["frequency"])) ?? .monthly,
         category: nonEmpty(str(o["category"]), { "Other" }),
         dueDay: (1...31).contains(due) ? due : nil,
+        paycheck: !(1...31).contains(due) && [1, 2, 3, 4, -1].contains(paycheck) ? paycheck : nil,
         included: bool(o["included"], true))
 }
 
@@ -146,7 +150,6 @@ nonisolated private func cleanGoal(_ value: Any?) -> SavingsGoal? {
 
 nonisolated private func cleanBudget(_ value: Any?) -> Budget? {
     guard let o = value as? JSON, !str(o["salaryId"]).isEmpty else { return nil }
-    let payday = str(o["nextPayday"])
     return Budget(
         id: nonEmpty(str(o["id"]), newId),
         salaryId: str(o["salaryId"]),
@@ -154,7 +157,6 @@ nonisolated private func cleanBudget(_ value: Any?) -> Budget? {
         items: ((o["items"] as? [Any]) ?? []).compactMap(cleanItem),
         goals: ((o["goals"] as? [Any]) ?? []).compactMap(cleanGoal),
         customCategories: ((o["customCategories"] as? [Any]) ?? []).compactMap { $0 as? String },
-        nextPayday: CalendarDay.isValid(payday) ? payday : nil,
         createdAt: nonEmpty(str(o["createdAt"]), nowISO),
         updatedAt: nonEmpty(str(o["updatedAt"]), nowISO))
 }
@@ -165,13 +167,21 @@ nonisolated func parseExport(_ data: Data, tax: TaxYearData) throws -> ExportFil
     guard let o = raw as? JSON, str(o["app"]) == "budget-planner" else { throw ImportError.notOurs }
     guard num(o["schemaVersion"]) <= Double(currentSchemaVersion) else { throw ImportError.tooNew }
 
-    let salaries: [SavedSalary] = ((o["salaries"] as? [Any]) ?? []).compactMap { v in
+    var salaries: [SavedSalary] = ((o["salaries"] as? [Any]) ?? []).compactMap { v in
         guard let s = v as? JSON else { return nil }
         return SavedSalary(id: nonEmpty(str(s["id"]), newId), name: str(s["name"], "Salary"),
                            inputs: cleanSalaryInputs(s["inputs"], tax: tax),
                            createdAt: nonEmpty(str(s["createdAt"]), nowISO), updatedAt: nonEmpty(str(s["updatedAt"]), nowISO))
     }
     let salaryIds = Set(salaries.map(\.id))
+    // Earlier versions kept the payday on each budget. A salary without one takes it from its
+    // first budget that has one.
+    let rawBudgets = (o["budgets"] as? [Any]) ?? []
+    for index in salaries.indices where salaries[index].inputs.nextPayday.isEmpty {
+        let old = rawBudgets.lazy.compactMap { $0 as? JSON }
+            .first { str($0["salaryId"]) == salaries[index].id && CalendarDay.isValid(str($0["nextPayday"])) }
+        if let old { salaries[index].inputs.nextPayday = str(old["nextPayday"]) }
+    }
     let loans: [SavedLoan] = ((o["loans"] as? [Any]) ?? []).compactMap { v in
         guard let l = v as? JSON else { return nil }
         return SavedLoan(id: nonEmpty(str(l["id"]), newId), name: str(l["name"], "Loan"),

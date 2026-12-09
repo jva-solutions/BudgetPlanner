@@ -80,7 +80,7 @@ final class AppStore {
         for i in items.indices { items[i].id = newId() }
         for i in goals.indices { goals[i].id = newId() }
         let record = Budget(id: newId(), salaryId: salaryId, name: clean(name, "Budget"), items: items, goals: goals,
-                            customCategories: source?.customCategories ?? [], nextPayday: source?.nextPayday,
+                            customCategories: source?.customCategories ?? [],
                             createdAt: nowISO(), updatedAt: nowISO())
         budgets.insert(record, at: 0)
         save()

@@ -22,6 +22,9 @@ nonisolated struct BudgetItem: Codable, Identifiable, Hashable, Sendable {
     var category: String
     /// Day of the month a monthly bill is due (1-31), if known.
     var dueDay: Int?
+    /// Instead of a due day: which paycheck of the month pays a monthly item. 1-4 for the first
+    /// to fourth, -1 for the last. Only one of `dueDay` and `paycheck` is set.
+    var paycheck: Int? = nil
     var included: Bool
 
     var yearly: Double { max(0, amount) * frequency.periodsPerYear }
@@ -45,8 +48,6 @@ nonisolated struct Budget: Codable, Identifiable, Hashable, Sendable {
     var items: [BudgetItem]
     var goals: [SavingsGoal]
     var customCategories: [String]
-    /// ISO date of the next payday, used to plan which paycheck covers each bill.
-    var nextPayday: String?
     var createdAt: String
     var updatedAt: String
 }
@@ -147,14 +148,44 @@ nonisolated func summarizeBudget(items: [BudgetItem], goals: [SavingsGoal], netY
         goals: plans)
 }
 
-/// Paydays from `firstPayday` until `until` (inclusive). Weekly and every-two-weeks count days;
-/// twice-a-month pays on the 15th and the last day; monthly keeps the day of the month (or the
-/// month's last day when shorter); yearly keeps the date.
-nonisolated func paydays(from firstPayday: Date, payFrequency: Frequency, until: Date) -> [Date] {
+nonisolated private func daysBetween(_ a: Date, _ b: Date) -> Int {
+    let pa = CalendarDay.parts(a), pb = CalendarDay.parts(b)
+    let utc = { (y: Int, m: Int, d: Int) -> Date in
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        return c.date(from: DateComponents(year: y, month: m, day: d))!
+    }
+    return Int((utc(pb.year, pb.month, pb.day).timeIntervalSince(utc(pa.year, pa.month, pa.day)) / 86_400).rounded())
+}
+
+nonisolated private func isLastDay(_ d: Date) -> Bool {
+    let p = CalendarDay.parts(d)
+    return p.day == CalendarDay.lastDay(year: p.year, month: p.month)
+}
+
+/// The two days of the month someone paid twice a month gets paid, worked out from one known
+/// payday. A `nil` second day means "the last day of the month".
+///   15th or a month's last day -> 15th and last day (the most common schedule)
+///   1st -> 1st and 15th
+///   any other day up to the 15th (say the 5th) -> that day and 15 days later (the 20th)
+///   a later day (say the 20th) -> 15 days earlier and that day
+nonisolated func semiMonthlyDays(_ anchor: Date?) -> (first: Int, second: Int?) {
+    guard let anchor else { return (15, nil) }
+    let day = CalendarDay.parts(anchor).day
+    if day == 15 || isLastDay(anchor) { return (15, nil) }
+    if day == 1 { return (1, 15) }
+    return day < 15 ? (day, day + 15) : (day - 15, day)
+}
+
+/// Every payday between `from` and `until` (inclusive), given any one known payday `anchor`,
+/// which can be before, inside or after the range. Port of `paydaysBetween` in budget.ts.
+nonisolated func paydaysBetween(anchor: Date, payFrequency: Frequency, from: Date, until: Date) -> [Date] {
     var result: [Date] = []
+    guard until >= from else { return result }
     if payFrequency == .weekly || payFrequency == .biWeekly {
         let step = payFrequency == .weekly ? 7 : 14
-        var d = firstPayday
+        let k = Int((Double(daysBetween(anchor, from)) / Double(step)).rounded(.up))
+        var d = CalendarDay.addDays(anchor, k * step)
         while d <= until {
             result.append(d)
             d = CalendarDay.addDays(d, step)
@@ -162,19 +193,22 @@ nonisolated func paydays(from firstPayday: Date, payFrequency: Frequency, until:
         return result
     }
 
-    let first = CalendarDay.parts(firstPayday)
-    func push(_ d: Date) { if d >= firstPayday && d <= until { result.append(d) } }
-    var y = first.year, m = first.month
+    let (first, second) = semiMonthlyDays(anchor)
+    let a = CalendarDay.parts(anchor)
+    let monthEnd = isLastDay(anchor)
+    func push(_ d: Date) { if d >= from && d <= until { result.append(d) } }
+    let start = CalendarDay.parts(from)
+    var y = start.year, m = start.month
     while CalendarDay.make(y, m, 1) <= until {
         let last = CalendarDay.lastDay(year: y, month: m)
         switch payFrequency {
         case .semiMonthly:
-            push(CalendarDay.make(y, m, 15))
-            push(CalendarDay.make(y, m, last))
+            push(CalendarDay.make(y, m, min(first, last)))
+            push(CalendarDay.make(y, m, second.map { min($0, last) } ?? last))
         case .monthly:
-            push(CalendarDay.make(y, m, min(first.day, last)))
+            push(CalendarDay.make(y, m, monthEnd ? last : min(a.day, last)))
         default:
-            if m == first.month { push(CalendarDay.make(y, m, min(first.day, last))) }
+            if m == a.month { push(CalendarDay.make(y, m, min(a.day, last))) }
         }
         m += 1
         if m > 12 { m = 1; y += 1 }
@@ -182,8 +216,34 @@ nonisolated func paydays(from firstPayday: Date, payFrequency: Frequency, until:
     return result
 }
 
+/// Paydays from `firstPayday` until `until` (inclusive).
+nonisolated func paydays(from firstPayday: Date, payFrequency: Frequency, until: Date) -> [Date] {
+    paydaysBetween(anchor: firstPayday, payFrequency: payFrequency, from: firstPayday, until: until)
+}
+
+/// The next payday on or after `today`, from a payday the user entered. A date already in the
+/// past rolls forward by the pay schedule, so it never needs updating.
+nonisolated func nextPayday(anchor: Date, payFrequency: Frequency, today: Date = Date()) -> Date {
+    let t = CalendarDay.parts(today)
+    let start = CalendarDay.make(t.year, t.month, t.day)
+    if anchor >= start { return anchor }
+    return paydaysBetween(anchor: anchor, payFrequency: payFrequency, from: start,
+                          until: CalendarDay.make(t.year + 1, t.month, t.day)).first ?? anchor
+}
+
+/// "1st paycheck", "Last paycheck" — the label for an item's `paycheck` value.
+nonisolated func paycheckLabel(_ paycheck: Int) -> String {
+    paycheck == -1 ? "Last paycheck" : "\(ordinal(paycheck)) paycheck"
+}
+
+nonisolated func ordinal(_ n: Int) -> String {
+    let suffix = (11...13).contains(n % 100) ? "th" : [1: "st", 2: "nd", 3: "rd"][n % 10] ?? "th"
+    return "\(n)\(suffix)"
+}
+
 nonisolated struct BillCoverage: Identifiable, Sendable {
     var item: BudgetItem
+    /// The due date, or for an item paid from a set paycheck, that paycheck's date.
     var dueDate: Date
     /// The latest payday on or before the due date, or nil if the bill is due before the first payday.
     var paycheck: Date?
@@ -198,7 +258,9 @@ nonisolated struct PaycheckPlan: Identifiable, Sendable {
 }
 
 /// For each monthly bill with a due day, find the paycheck that has to cover it: the last payday
-/// on or before the due date. Looks `months` months ahead from the first payday.
+/// on or before the due date. Items set to a paycheck of the month ("2nd paycheck") go on that
+/// paycheck; in a month with fewer paychecks they go on the last one. Looks `months` months ahead
+/// from the first payday.
 nonisolated func planPaychecks(items: [BudgetItem], firstPayday: Date, payFrequency: Frequency, months: Int = 2)
     -> (paychecks: [PaycheckPlan], uncovered: [BillCoverage]) {
     let first = CalendarDay.parts(firstPayday)
@@ -208,6 +270,7 @@ nonisolated func planPaychecks(items: [BudgetItem], firstPayday: Date, payFreque
     var uncovered: [BillCoverage] = []
 
     let bills = items.filter { $0.included && $0.frequency == .monthly && ($0.dueDay ?? 0) > 0 }
+    let byPaycheck = items.filter { $0.included && $0.frequency == .monthly && ($0.dueDay ?? 0) == 0 && ($0.paycheck ?? 0) != 0 }
     for offset in 0...months {
         let monthStart = CalendarDay.parts(CalendarDay.make(first.year, first.month + offset, 1))
         for item in bills {
@@ -224,9 +287,23 @@ nonisolated func planPaychecks(items: [BudgetItem], firstPayday: Date, payFreque
                 paychecks[index].billsTotal += item.amount
             }
         }
+
+        // Counting "1st, 2nd... paycheck" needs every payday of the month, including ones before
+        // the first payday. Those already went out, so items set to them are skipped, not uncovered.
+        let monthEnd = CalendarDay.make(monthStart.year, monthStart.month + 1, 0)
+        let inMonth = paydaysBetween(anchor: firstPayday, payFrequency: payFrequency,
+                                     from: CalendarDay.make(monthStart.year, monthStart.month, 1), until: monthEnd)
+        for item in byPaycheck where !inMonth.isEmpty {
+            let n = item.paycheck!
+            let payday = n == -1 ? inMonth[inMonth.count - 1] : inMonth[min(n, inMonth.count) - 1]
+            if let index = paychecks.firstIndex(where: { $0.payday == payday }) {
+                paychecks[index].bills.append(BillCoverage(item: item, dueDate: payday, paycheck: payday))
+                paychecks[index].billsTotal += item.amount
+            }
+        }
     }
     for index in paychecks.indices {
-        paychecks[index].bills.sort { $0.dueDate < $1.dueDate }
+        paychecks[index].bills.sort { ($0.dueDate, $0.item.name) < ($1.dueDate, $1.item.name) }
     }
     return (paychecks, uncovered)
 }

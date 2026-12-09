@@ -12,7 +12,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDialog } from '@angular/material/dialog';
 import { AppDataService } from '../_core/_services/appData.service';
-import { Budget, BudgetItem, DEFAULT_CATEGORIES, extraPaycheckMonths, itemMonthly, itemYearly, parseIsoDate, planPaychecks, SavingsGoal, summarizeBudget, toIsoDate } from '../_core/_calc/budget';
+import { Budget, BudgetItem, DEFAULT_CATEGORIES, extraPaycheckMonths, itemMonthly, itemYearly, nextPayday, ordinal, parseIsoDate, paycheckLabel, planPaychecks, SavingsGoal, summarizeBudget, toIsoDate } from '../_core/_calc/budget';
 import { FREQUENCY_LABELS, PERIODS_PER_YEAR } from '../_core/_calc/frequencies';
 import { newId } from '../_core/_storage/records';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../_shared/dialogs/confirm-dialog/confirm-dialog.component';
@@ -57,13 +57,20 @@ export class BudgetComponent {
     sortedItems = computed(() => [...(this.budget()?.items ?? [])].sort((a, b) =>
         a.category.localeCompare(b.category) || itemMonthly(b) - itemMonthly(a)));
 
+    /** The salary's next payday, rolled forward past today. */
+    nextPayday = computed(() => {
+        const anchor = this.salary()?.inputs.nextPayday;
+        return anchor ? nextPayday(parseIsoDate(anchor), this.payFrequency()) : null;
+    });
+    nextPaydayIso = computed(() => this.nextPayday() ? toIsoDate(this.nextPayday()!) : '');
+
     paycheckPlan = computed(() => {
         const b = this.budget();
         const r = this.salaryResult();
-        if (!b?.nextPayday || !r) {
+        const first = this.nextPayday();
+        if (!b || !first || !r) {
             return null;
         }
-        const first = parseIsoDate(b.nextPayday);
         const plan = planPaychecks(b.items, first, this.payFrequency(), 2);
         return {
             ...plan,
@@ -71,7 +78,7 @@ export class BudgetComponent {
             extraMonths: extraPaycheckMonths(first, this.payFrequency(), 12),
         };
     });
-    hasDueDays = computed(() => this.budget()?.items.some(i => i.included && i.frequency === 'Monthly' && i.dueDay) ?? false);
+    hasDueDays = computed(() => this.budget()?.items.some(i => i.included && i.frequency === 'Monthly' && (i.dueDay || i.paycheck)) ?? false);
 
     constructor() {
         // Pick a salary: the one in the link, else the most recently used.
@@ -141,11 +148,20 @@ export class BudgetComponent {
             .then(ok => { if (ok) { this.data.deleteBudget(b.id); } });
     }
 
+    /** The payday is saved on the salary, so every budget built on it shares it. */
     setPayday(value: string) {
-        const b = this.budget();
-        if (b) {
-            this.data.updateBudget(b.id, x => { x.nextPayday = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null; });
+        const s = this.salary();
+        if (s) {
+            this.data.updateSalary(s.id, { inputs: { ...s.inputs, nextPayday: /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '' } });
         }
+    }
+
+    /** "Due 1st", "2nd paycheck", or '' when not set. */
+    whenPaid(item: BudgetItem): string {
+        if (item.frequency !== 'Monthly') {
+            return '';
+        }
+        return item.dueDay ? `Due ${ordinal(item.dueDay)}` : item.paycheck ? paycheckLabel(item.paycheck) : '';
     }
 
     todayIso(): string {
@@ -158,7 +174,7 @@ export class BudgetComponent {
             return;
         }
         const data: BudgetItemDialogData = {
-            item: item ?? { id: newId(), name: '', amount: 0, frequency: 'Monthly', category: 'Housing', dueDay: null, included: true },
+            item: item ?? { id: newId(), name: '', amount: 0, frequency: 'Monthly', category: 'Housing', dueDay: null, paycheck: null, included: true },
             categories: this.categories(),
             isNew: !item,
         };
@@ -239,9 +255,9 @@ export class BudgetComponent {
         if (!b || !s) {
             return;
         }
-        const rows: (string | number | null)[][] = [['Item', 'Category', 'Amount', 'How often', 'Monthly', `Per paycheck (${this.payLabel()})`, 'Due day', 'Included']];
+        const rows: (string | number | null)[][] = [['Item', 'Category', 'Amount', 'How often', 'Monthly', `Per paycheck (${this.payLabel()})`, 'When paid', 'Included']];
         for (const i of this.sortedItems()) {
-            rows.push([i.name, i.category, i.amount, FREQUENCY_LABELS[i.frequency], this.monthly(i), this.perPaycheck(i), i.dueDay, i.included ? 'Yes' : 'No']);
+            rows.push([i.name, i.category, i.amount, FREQUENCY_LABELS[i.frequency], this.monthly(i), this.perPaycheck(i), this.whenPaid(i), i.included ? 'Yes' : 'No']);
         }
         rows.push([], ['Goal', 'Target', 'Saved', 'Target date', 'Monthly', 'Per paycheck']);
         for (const g of s.goals) {
