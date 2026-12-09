@@ -9,7 +9,7 @@ import Foundation
 
 /// How often money moves. `String` raw values are the same strings the web app stores,
 /// so a backup made on the web decodes here unchanged.
-enum Frequency: String, Codable, CaseIterable, Identifiable, Sendable {
+nonisolated enum Frequency: String, Codable, CaseIterable, Identifiable, Sendable {
     case weekly = "Weekly"
     case biWeekly = "BiWeekly"
     case semiMonthly = "SemiMonthly"
@@ -49,7 +49,7 @@ enum Frequency: String, Codable, CaseIterable, Identifiable, Sendable {
 }
 
 /// Rounds to cents the same way the web app does (half away from zero).
-func round2(_ value: Double) -> Double {
+nonisolated func round2(_ value: Double) -> Double {
     (value * 100).rounded(.toNearestOrAwayFromZero) / 100
 }
 
@@ -58,7 +58,7 @@ func round2(_ value: Double) -> Double {
 // Budgets and loans deal in calendar days ("rent is due on the 1st"), not instants, so they
 // are stored as "yyyy-MM-dd" strings like the web app and handled in the device's calendar.
 
-enum CalendarDay {
+nonisolated enum CalendarDay {
     static var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current

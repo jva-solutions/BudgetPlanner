@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct LoanInputs: Codable, Hashable, Sendable {
+nonisolated struct LoanInputs: Codable, Hashable, Sendable {
     enum TermUnit: String, Codable, CaseIterable, Sendable { case years, months }
 
     /// Purchase price. When 0, `loanAmount` is used directly.
@@ -30,7 +30,7 @@ struct LoanInputs: Codable, Hashable, Sendable {
     var hoaMonthly: Double = 0
 }
 
-struct Payment: Identifiable, Hashable, Sendable {
+nonisolated struct Payment: Identifiable, Hashable, Sendable {
     var number: Int
     /// ISO date.
     var date: String
@@ -43,7 +43,7 @@ struct Payment: Identifiable, Hashable, Sendable {
     var id: Int { number }
 }
 
-struct YearGroup: Identifiable, Sendable {
+nonisolated struct YearGroup: Identifiable, Sendable {
     var year: Int
     var interest: Double
     var principal: Double
@@ -52,7 +52,7 @@ struct YearGroup: Identifiable, Sendable {
     var id: Int { year }
 }
 
-struct LoanResult: Sendable {
+nonisolated struct LoanResult: Sendable {
     var principal: Double
     var downPayment: Double
     var months: Int
@@ -76,7 +76,7 @@ struct LoanResult: Sendable {
     var withoutExtraInterest: Double
 }
 
-func loanPrincipal(_ inputs: LoanInputs) -> (principal: Double, downPayment: Double) {
+nonisolated func loanPrincipal(_ inputs: LoanInputs) -> (principal: Double, downPayment: Double) {
     if inputs.price > 0 {
         let raw = inputs.downPayment.mode == .percent
             ? inputs.price * max(0, inputs.downPayment.value) / 100
@@ -87,13 +87,13 @@ func loanPrincipal(_ inputs: LoanInputs) -> (principal: Double, downPayment: Dou
     return (max(0, inputs.loanAmount), 0)
 }
 
-func termInMonths(_ inputs: LoanInputs) -> Int {
+nonisolated func termInMonths(_ inputs: LoanInputs) -> Int {
     let months = inputs.termUnit == .years ? inputs.term * 12 : inputs.term
     return max(0, Int(months.rounded()))
 }
 
 /// Fixed monthly principal-and-interest payment, rounded to cents. A 0% loan splits evenly.
-func monthlyPayment(principal: Double, apr: Double, months: Int) -> Double {
+nonisolated func monthlyPayment(principal: Double, apr: Double, months: Int) -> Double {
     guard principal > 0, months > 0 else { return 0 }
     let r = apr / 100 / 12
     if r == 0 { return round2(principal / Double(months)) }
@@ -101,7 +101,7 @@ func monthlyPayment(principal: Double, apr: Double, months: Int) -> Double {
     return round2(principal * r * growth / (growth - 1))
 }
 
-private func addMonths(_ iso: String, _ count: Int) -> String {
+nonisolated private func addMonths(_ iso: String, _ count: Int) -> String {
     let p = iso.split(separator: "-").compactMap { Int($0) }
     guard p.count == 3 else { return iso }
     let first = CalendarDay.make(p[0], p[1] + count, 1)
@@ -111,7 +111,7 @@ private func addMonths(_ iso: String, _ count: Int) -> String {
 
 /// Month-by-month schedule. Interest is rounded to cents each month; the final payment takes
 /// whatever principal is left, so the balance always ends at exactly 0.
-func buildSchedule(principal: Double, apr: Double, months: Int, startDate: String, extraMonthly: Double = 0,
+nonisolated func buildSchedule(principal: Double, apr: Double, months: Int, startDate: String, extraMonthly: Double = 0,
                    pmi: (monthly: Double, stopBalance: Double)? = nil) -> [Payment] {
     let payment = monthlyPayment(principal: principal, apr: apr, months: months)
     let r = apr / 100 / 12
@@ -140,7 +140,7 @@ func buildSchedule(principal: Double, apr: Double, months: Int, startDate: Strin
     return payments
 }
 
-func groupByYear(_ payments: [Payment]) -> [YearGroup] {
+nonisolated func groupByYear(_ payments: [Payment]) -> [YearGroup] {
     var groups: [YearGroup] = []
     for p in payments {
         let year = Int(p.date.prefix(4)) ?? 0
@@ -155,7 +155,7 @@ func groupByYear(_ payments: [Payment]) -> [YearGroup] {
     return groups
 }
 
-func calculateLoan(_ inputs: LoanInputs, today: Date = Date()) -> LoanResult {
+nonisolated func calculateLoan(_ inputs: LoanInputs, today: Date = Date()) -> LoanResult {
     let (principal, down) = loanPrincipal(inputs)
     let months = termInMonths(inputs)
     let start = CalendarDay.isValid(inputs.startDate) ? inputs.startDate : CalendarDay.iso(today)

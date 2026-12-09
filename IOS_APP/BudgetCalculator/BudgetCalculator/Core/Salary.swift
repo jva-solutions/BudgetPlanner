@@ -9,13 +9,13 @@
 import Foundation
 
 /// A deduction typed either as a percent of gross pay or as dollars per paycheck.
-struct DeductionAmount: Codable, Hashable, Sendable {
+nonisolated struct DeductionAmount: Codable, Hashable, Sendable {
     enum Mode: String, Codable, CaseIterable, Sendable { case percent, amount }
     var mode: Mode
     var value: Double
 }
 
-struct SalaryInputs: Codable, Hashable, Sendable {
+nonisolated struct SalaryInputs: Codable, Hashable, Sendable {
     enum PayType: String, Codable, CaseIterable, Sendable { case salary, hourly }
 
     var payType: PayType = .salary
@@ -45,7 +45,7 @@ struct SalaryInputs: Codable, Hashable, Sendable {
     var otherLabel: String = ""
 }
 
-struct SalaryLine: Identifiable, Hashable, Sendable {
+nonisolated struct SalaryLine: Identifiable, Hashable, Sendable {
     enum Kind: Sendable { case gross, pretax, tax, posttax, net }
     var id: String
     var label: String
@@ -54,7 +54,7 @@ struct SalaryLine: Identifiable, Hashable, Sendable {
     var kind: Kind
 }
 
-struct SalaryResult: Sendable {
+nonisolated struct SalaryResult: Sendable {
     struct Marginal: Hashable, Sendable {
         var federal: Double
         var state: Double
@@ -98,11 +98,11 @@ struct SalaryResult: Sendable {
     var notices: [String]
 }
 
-enum SalaryError: Error, Equatable {
+nonisolated enum SalaryError: Error, Equatable {
     case unknownState(String)
 }
 
-func grossYearlyPay(_ inputs: SalaryInputs) -> (regular: Double, overtime: Double, total: Double) {
+nonisolated func grossYearlyPay(_ inputs: SalaryInputs) -> (regular: Double, overtime: Double, total: Double) {
     if inputs.payType == .salary {
         let regular = max(0, inputs.annualSalary)
         return (regular, 0, regular)
@@ -114,13 +114,13 @@ func grossYearlyPay(_ inputs: SalaryInputs) -> (regular: Double, overtime: Doubl
 }
 
 /// Yearly dollars for a deduction, never more than gross pay.
-func deductionYearly(_ amount: DeductionAmount, grossYearly: Double, periodsPerYear: Double) -> Double {
+nonisolated func deductionYearly(_ amount: DeductionAmount, grossYearly: Double, periodsPerYear: Double) -> Double {
     let value = max(0, amount.value.isFinite ? amount.value : 0)
     let yearly = amount.mode == .percent ? grossYearly * value / 100 : value * periodsPerYear
     return min(yearly, grossYearly)
 }
 
-func calculateSalary(_ inputs: SalaryInputs, data: TaxYearData) throws -> SalaryResult {
+nonisolated func calculateSalary(_ inputs: SalaryInputs, data: TaxYearData) throws -> SalaryResult {
     guard let jurisdiction = data.jurisdictions[inputs.state] else {
         throw SalaryError.unknownState(inputs.state)
     }

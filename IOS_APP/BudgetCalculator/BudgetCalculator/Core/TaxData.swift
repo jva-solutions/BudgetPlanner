@@ -8,7 +8,7 @@
 
 import Foundation
 
-enum FilingStatus: String, Codable, CaseIterable, Identifiable, Sendable {
+nonisolated enum FilingStatus: String, Codable, CaseIterable, Identifiable, Sendable {
     case single
     case marriedJoint
     case headOfHousehold
@@ -27,24 +27,24 @@ enum FilingStatus: String, Codable, CaseIterable, Identifiable, Sendable {
     var stateStatus: StateFilingStatus { self == .marriedJoint ? .married : .single }
 }
 
-enum StateFilingStatus: String, Codable, Sendable {
+nonisolated enum StateFilingStatus: String, Codable, Sendable {
     case single, married
 }
 
 /// One marginal bracket: `rate` (percent) applies to income above `over` up to the next bracket.
-struct Bracket: Codable, Hashable, Sendable {
+nonisolated struct Bracket: Codable, Hashable, Sendable {
     var rate: Double
     var over: Double
 }
 
 /// A value per filing status, decoded from `{ "single": ..., "married": ... }`.
-struct ByStateStatus<Value: Codable & Sendable>: Codable, Sendable {
+nonisolated struct ByStateStatus<Value: Codable & Sendable>: Codable, Sendable {
     var single: Value
     var married: Value
     subscript(status: StateFilingStatus) -> Value { status == .married ? married : single }
 }
 
-struct ByFilingStatus<Value: Codable & Sendable>: Codable, Sendable {
+nonisolated struct ByFilingStatus<Value: Codable & Sendable>: Codable, Sendable {
     var single: Value
     var marriedJoint: Value
     var headOfHousehold: Value
@@ -57,7 +57,7 @@ struct ByFilingStatus<Value: Codable & Sendable>: Codable, Sendable {
     }
 }
 
-struct Jurisdiction: Codable, Identifiable, Sendable {
+nonisolated struct Jurisdiction: Codable, Identifiable, Sendable {
     enum Kind: String, Codable, Sendable { case none, flat, progressive }
 
     var code: String
@@ -79,7 +79,7 @@ struct Jurisdiction: Codable, Identifiable, Sendable {
     var id: String { code }
 }
 
-struct TaxYearData: Codable, Sendable {
+nonisolated struct TaxYearData: Codable, Sendable {
     struct Federal: Codable, Sendable {
         var brackets: ByFilingStatus<[Bracket]>
         var standardDeduction: ByFilingStatus<Double>

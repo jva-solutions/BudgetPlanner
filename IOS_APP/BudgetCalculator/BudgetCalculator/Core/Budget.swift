@@ -8,12 +8,12 @@
 
 import Foundation
 
-let defaultCategories = [
+nonisolated let defaultCategories = [
     "Housing", "Utilities", "Food", "Transportation", "Insurance", "Health",
     "Debt", "Subscriptions", "Personal", "Kids", "Pets", "Giving", "Savings", "Other",
 ]
 
-struct BudgetItem: Codable, Identifiable, Hashable, Sendable {
+nonisolated struct BudgetItem: Codable, Identifiable, Hashable, Sendable {
     var id: String
     var name: String
     /// Amount each time it is paid, at `frequency`.
@@ -28,7 +28,7 @@ struct BudgetItem: Codable, Identifiable, Hashable, Sendable {
     var monthly: Double { yearly / 12 }
 }
 
-struct SavingsGoal: Codable, Identifiable, Hashable, Sendable {
+nonisolated struct SavingsGoal: Codable, Identifiable, Hashable, Sendable {
     var id: String
     var name: String
     var target: Double
@@ -38,7 +38,7 @@ struct SavingsGoal: Codable, Identifiable, Hashable, Sendable {
     var included: Bool
 }
 
-struct Budget: Codable, Identifiable, Hashable, Sendable {
+nonisolated struct Budget: Codable, Identifiable, Hashable, Sendable {
     var id: String
     var salaryId: String
     var name: String
@@ -51,7 +51,7 @@ struct Budget: Codable, Identifiable, Hashable, Sendable {
     var updatedAt: String
 }
 
-struct GoalPlan: Identifiable, Sendable {
+nonisolated struct GoalPlan: Identifiable, Sendable {
     var goal: SavingsGoal
     var remaining: Double
     var paychecksLeft: Int
@@ -62,7 +62,7 @@ struct GoalPlan: Identifiable, Sendable {
     var id: String { goal.id }
 }
 
-struct CategoryTotal: Identifiable, Sendable {
+nonisolated struct CategoryTotal: Identifiable, Sendable {
     var category: String
     var monthly: Double
     var perPaycheck: Double
@@ -70,7 +70,7 @@ struct CategoryTotal: Identifiable, Sendable {
     var id: String { category }
 }
 
-struct BudgetSummary: Sendable {
+nonisolated struct BudgetSummary: Sendable {
     var payFrequency: Frequency
     var periodsPerYear: Double
     var netYearly: Double
@@ -92,13 +92,13 @@ struct BudgetSummary: Sendable {
 }
 
 /// Whole paychecks between `today` and `targetDate`, at least 1 so a plan always exists.
-func paychecksUntil(_ targetDate: Date, today: Date, payFrequency: Frequency) -> Int {
+nonisolated func paychecksUntil(_ targetDate: Date, today: Date, payFrequency: Frequency) -> Int {
     let days = targetDate.timeIntervalSince(today) / 86_400
     guard days > 0 else { return 1 }
     return max(1, Int((days / 365.25 * payFrequency.periodsPerYear).rounded()))
 }
 
-func planGoal(_ goal: SavingsGoal, today: Date, payFrequency: Frequency) -> GoalPlan {
+nonisolated func planGoal(_ goal: SavingsGoal, today: Date, payFrequency: Frequency) -> GoalPlan {
     let remaining = max(0, goal.target - goal.saved)
     let target = CalendarDay.date(goal.targetDate) ?? today
     let left = paychecksUntil(target, today: today, payFrequency: payFrequency)
@@ -108,7 +108,7 @@ func planGoal(_ goal: SavingsGoal, today: Date, payFrequency: Frequency) -> Goal
                     overdue: target < today && remaining > 0)
 }
 
-func summarizeBudget(items: [BudgetItem], goals: [SavingsGoal], netYearly: Double, payFrequency: Frequency,
+nonisolated func summarizeBudget(items: [BudgetItem], goals: [SavingsGoal], netYearly: Double, payFrequency: Frequency,
                      today: Date = Date()) -> BudgetSummary {
     let periods = payFrequency.periodsPerYear
     let included = items.filter(\.included)
@@ -150,7 +150,7 @@ func summarizeBudget(items: [BudgetItem], goals: [SavingsGoal], netYearly: Doubl
 /// Paydays from `firstPayday` until `until` (inclusive). Weekly and every-two-weeks count days;
 /// twice-a-month pays on the 15th and the last day; monthly keeps the day of the month (or the
 /// month's last day when shorter); yearly keeps the date.
-func paydays(from firstPayday: Date, payFrequency: Frequency, until: Date) -> [Date] {
+nonisolated func paydays(from firstPayday: Date, payFrequency: Frequency, until: Date) -> [Date] {
     var result: [Date] = []
     if payFrequency == .weekly || payFrequency == .biWeekly {
         let step = payFrequency == .weekly ? 7 : 14
@@ -182,7 +182,7 @@ func paydays(from firstPayday: Date, payFrequency: Frequency, until: Date) -> [D
     return result
 }
 
-struct BillCoverage: Identifiable, Sendable {
+nonisolated struct BillCoverage: Identifiable, Sendable {
     var item: BudgetItem
     var dueDate: Date
     /// The latest payday on or before the due date, or nil if the bill is due before the first payday.
@@ -190,7 +190,7 @@ struct BillCoverage: Identifiable, Sendable {
     var id: String { item.id + CalendarDay.iso(dueDate) }
 }
 
-struct PaycheckPlan: Identifiable, Sendable {
+nonisolated struct PaycheckPlan: Identifiable, Sendable {
     var payday: Date
     var bills: [BillCoverage]
     var billsTotal: Double
@@ -199,7 +199,7 @@ struct PaycheckPlan: Identifiable, Sendable {
 
 /// For each monthly bill with a due day, find the paycheck that has to cover it: the last payday
 /// on or before the due date. Looks `months` months ahead from the first payday.
-func planPaychecks(items: [BudgetItem], firstPayday: Date, payFrequency: Frequency, months: Int = 2)
+nonisolated func planPaychecks(items: [BudgetItem], firstPayday: Date, payFrequency: Frequency, months: Int = 2)
     -> (paychecks: [PaycheckPlan], uncovered: [BillCoverage]) {
     let first = CalendarDay.parts(firstPayday)
     let until = CalendarDay.make(first.year, first.month + months, first.day - 1)
@@ -232,7 +232,7 @@ func planPaychecks(items: [BudgetItem], firstPayday: Date, payFrequency: Frequen
 }
 
 /// Months in the next `months` months that have an extra paycheck (3 every-two-weeks or 5 weekly).
-func extraPaycheckMonths(firstPayday: Date, payFrequency: Frequency, months: Int = 12) -> [(month: Date, paychecks: Int)] {
+nonisolated func extraPaycheckMonths(firstPayday: Date, payFrequency: Frequency, months: Int = 12) -> [(month: Date, paychecks: Int)] {
     guard payFrequency == .weekly || payFrequency == .biWeekly else { return [] }
     let normal = payFrequency == .weekly ? 4 : 2
     let first = CalendarDay.parts(firstPayday)

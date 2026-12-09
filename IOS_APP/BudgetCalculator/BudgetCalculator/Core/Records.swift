@@ -9,7 +9,7 @@
 
 import Foundation
 
-struct SavedSalary: Codable, Identifiable, Hashable, Sendable {
+nonisolated struct SavedSalary: Codable, Identifiable, Hashable, Sendable {
     var id: String
     var name: String
     var inputs: SalaryInputs
@@ -17,7 +17,7 @@ struct SavedSalary: Codable, Identifiable, Hashable, Sendable {
     var updatedAt: String
 }
 
-struct SavedLoan: Codable, Identifiable, Hashable, Sendable {
+nonisolated struct SavedLoan: Codable, Identifiable, Hashable, Sendable {
     var id: String
     var name: String
     var inputs: LoanInputs
@@ -26,9 +26,9 @@ struct SavedLoan: Codable, Identifiable, Hashable, Sendable {
 }
 
 /// Version of the export file and of the record shapes inside it.
-let currentSchemaVersion = 1
+nonisolated let currentSchemaVersion = 1
 
-struct ExportFile: Codable, Sendable {
+nonisolated struct ExportFile: Codable, Sendable {
     var app: String = "budget-planner"
     var schemaVersion: Int = currentSchemaVersion
     var exportedAt: String
@@ -37,7 +37,7 @@ struct ExportFile: Codable, Sendable {
     var loans: [SavedLoan]
 }
 
-enum ImportError: LocalizedError, Equatable {
+nonisolated enum ImportError: LocalizedError, Equatable {
     case notJSON, notOurs, tooNew
 
     var errorDescription: String? {
@@ -49,9 +49,9 @@ enum ImportError: LocalizedError, Equatable {
     }
 }
 
-func newId() -> String { UUID().uuidString.lowercased() }
+nonisolated func newId() -> String { UUID().uuidString.lowercased() }
 
-func nowISO() -> String { ISO8601DateFormatter().string(from: Date()) }
+nonisolated func nowISO() -> String { ISO8601DateFormatter().string(from: Date()) }
 
 // MARK: - Lenient reading
 //
@@ -61,25 +61,25 @@ func nowISO() -> String { ISO8601DateFormatter().string(from: Date()) }
 
 private typealias JSON = [String: Any]
 
-private func str(_ v: Any?, _ fallback: String = "") -> String { (v as? String) ?? fallback }
-private func num(_ v: Any?, _ fallback: Double = 0) -> Double {
+nonisolated private func str(_ v: Any?, _ fallback: String = "") -> String { (v as? String) ?? fallback }
+nonisolated private func num(_ v: Any?, _ fallback: Double = 0) -> Double {
     guard let n = v as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return fallback }
     let d = n.doubleValue
     return d.isFinite ? d : fallback
 }
-private func bool(_ v: Any?, _ fallback: Bool) -> Bool {
+nonisolated private func bool(_ v: Any?, _ fallback: Bool) -> Bool {
     guard let n = v as? NSNumber, CFGetTypeID(n) == CFBooleanGetTypeID() else { return fallback }
     return n.boolValue
 }
-private func nonEmpty(_ s: String, _ fallback: () -> String) -> String { s.isEmpty ? fallback() : s }
+nonisolated private func nonEmpty(_ s: String, _ fallback: () -> String) -> String { s.isEmpty ? fallback() : s }
 
-private func deduction(_ v: Any?, _ fallback: DeductionAmount) -> DeductionAmount {
+nonisolated private func deduction(_ v: Any?, _ fallback: DeductionAmount) -> DeductionAmount {
     guard let o = v as? JSON else { return fallback }
     return DeductionAmount(mode: DeductionAmount.Mode(rawValue: str(o["mode"])) ?? fallback.mode,
                            value: num(o["value"], fallback.value))
 }
 
-func cleanSalaryInputs(_ value: Any?, tax: TaxYearData) -> SalaryInputs {
+nonisolated func cleanSalaryInputs(_ value: Any?, tax: TaxYearData) -> SalaryInputs {
     var i = SalaryInputs()
     guard let o = value as? JSON else { return i }
     i.payType = SalaryInputs.PayType(rawValue: str(o["payType"])) ?? i.payType
@@ -101,7 +101,7 @@ func cleanSalaryInputs(_ value: Any?, tax: TaxYearData) -> SalaryInputs {
     return i
 }
 
-func cleanLoanInputs(_ value: Any?) -> LoanInputs {
+nonisolated func cleanLoanInputs(_ value: Any?) -> LoanInputs {
     var i = LoanInputs()
     guard let o = value as? JSON else { return i }
     i.price = num(o["price"])
@@ -119,7 +119,7 @@ func cleanLoanInputs(_ value: Any?) -> LoanInputs {
     return i
 }
 
-private func cleanItem(_ value: Any?) -> BudgetItem? {
+nonisolated private func cleanItem(_ value: Any?) -> BudgetItem? {
     guard let o = value as? JSON else { return nil }
     let due = Int(num(o["dueDay"]).rounded())
     return BudgetItem(
@@ -132,7 +132,7 @@ private func cleanItem(_ value: Any?) -> BudgetItem? {
         included: bool(o["included"], true))
 }
 
-private func cleanGoal(_ value: Any?) -> SavingsGoal? {
+nonisolated private func cleanGoal(_ value: Any?) -> SavingsGoal? {
     guard let o = value as? JSON else { return nil }
     let date = str(o["targetDate"])
     return SavingsGoal(
@@ -144,7 +144,7 @@ private func cleanGoal(_ value: Any?) -> SavingsGoal? {
         included: bool(o["included"], true))
 }
 
-private func cleanBudget(_ value: Any?) -> Budget? {
+nonisolated private func cleanBudget(_ value: Any?) -> Budget? {
     guard let o = value as? JSON, !str(o["salaryId"]).isEmpty else { return nil }
     let payday = str(o["nextPayday"])
     return Budget(
@@ -160,7 +160,7 @@ private func cleanBudget(_ value: Any?) -> Budget? {
 }
 
 /// Reads an export file. Throws a readable error if it is not one of ours.
-func parseExport(_ data: Data, tax: TaxYearData) throws -> ExportFile {
+nonisolated func parseExport(_ data: Data, tax: TaxYearData) throws -> ExportFile {
     guard let raw = try? JSONSerialization.jsonObject(with: data) else { throw ImportError.notJSON }
     guard let o = raw as? JSON, str(o["app"]) == "budget-planner" else { throw ImportError.notOurs }
     guard num(o["schemaVersion"]) <= Double(currentSchemaVersion) else { throw ImportError.tooNew }

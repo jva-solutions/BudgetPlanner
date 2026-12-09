@@ -24,7 +24,8 @@ Free and open source. No ads, no account, no subscription. Everything runs in yo
 | `client/src/app/_core/_calc/` | Tax, salary, budget and loan math, plain TypeScript with unit tests |
 | `client/src/app/_core/_storage/` | IndexedDB storage, export and import |
 | `client/e2e/` | Browser tests (Playwright) including WCAG A/AA checks |
-| `IOS_APP/` | iOS app (early) |
+| `IOS_APP/BudgetCalculator/` | iOS app (SwiftUI, fully offline, same features and backup format as the web) |
+| `IOS_APP/BudgetCoreTests/` | Swift tests for the iOS math, run against the same tax file and fixtures as the web |
 | `docs/` | Plan and decisions |
 
 ## Running it
@@ -36,6 +37,13 @@ bun start                          # https://localhost:4200 (uses certs/ for HTT
 bun run test -- --watch=false      # unit tests, including the tax data check
 bunx playwright install chromium   # once
 bun run e2e                        # browser tests
+```
+
+iOS (Xcode 27):
+
+```sh
+open IOS_APP/BudgetCalculator/BudgetCalculator.xcodeproj   # run on a simulator or phone
+cd IOS_APP/BudgetCoreTests && swift test                   # math tests, no simulator needed
 ```
 
 Pushing to `main` runs the tests and publishes the site to GitHub Pages (`.github/workflows/pages.yml`). One-time setup: **Settings → Pages → Source: GitHub Actions**.
@@ -53,6 +61,7 @@ New figures usually come out in October (IRS) and January (states).
 5. **Puerto Rico:** check Hacienda or the PwC tax summary for changes.
 6. Add the file to `YEARS` in `client/src/app/_core/_services/taxData.service.ts`.
 7. Run `bun run test -- --watch=false`. The data check fails on gaps, bad rates or missing places. Update the federal figures in `taxData.spec.ts`.
+8. **iOS:** copy the new file to `IOS_APP/BudgetCalculator/BudgetCalculator/Resources/tax-2027.json`, change the file name in `AppStore.swift`, and run `swift test` in `IOS_APP/BudgetCoreTests` (a test checks the copy matches the web file).
 
 ## Support the project
 

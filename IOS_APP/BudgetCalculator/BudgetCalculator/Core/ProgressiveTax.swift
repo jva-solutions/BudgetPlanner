@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct BracketRow: Hashable, Sendable {
+nonisolated struct BracketRow: Hashable, Sendable {
     var jurisdiction: String
     var from: Double
     /// nil for the top bracket.
@@ -17,7 +17,7 @@ struct BracketRow: Hashable, Sendable {
     var tax: Double
 }
 
-struct ProgressiveTaxResult: Sendable {
+nonisolated struct ProgressiveTaxResult: Sendable {
     var tax: Double
     /// Percent rate on the next dollar of taxable income.
     var marginalRate: Double
@@ -26,7 +26,7 @@ struct ProgressiveTaxResult: Sendable {
 
 /// Tax on `taxableIncome` under marginal brackets. Income below the first bracket's `over` is
 /// untaxed, which is how tables that start above $0 (Delaware, Ohio...) are meant to be read.
-func progressiveTax(_ taxableIncome: Double, brackets: [Bracket], jurisdiction: String) -> ProgressiveTaxResult {
+nonisolated func progressiveTax(_ taxableIncome: Double, brackets: [Bracket], jurisdiction: String) -> ProgressiveTaxResult {
     let income = max(0, taxableIncome)
     let sorted = brackets.sorted { $0.over < $1.over }
     var rows: [BracketRow] = []
