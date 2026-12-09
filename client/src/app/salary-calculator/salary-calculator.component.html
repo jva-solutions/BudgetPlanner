@@ -85,19 +85,19 @@
                     }
 
                     <h2 class="section-title">Deductions</h2>
+                    <p class="muted text-xs mb-3">Medical and dental/vision come out before tax and also lower Social Security and Medicare. 401(k) lowers income tax only. Roth and Other come out after tax.</p>
                     @for (row of deductionRows; track row.key) {
-                    <div class="grid grid-cols-[1fr_7rem] gap-x-3">
+                    <div class="grid grid-cols-[1fr_8.5rem] gap-x-3">
                         <mat-form-field>
                             <mat-label>{{ row.key === 'other' && model().otherLabel ? model().otherLabel : row.label }}</mat-label>
                             @if (!isPercent(row.key)) { <span matTextPrefix>$&nbsp;</span> }
                             <input matInput type="number" inputmode="decimal" step="0.01" [formField]="salaryForm[row.key].value">
                             @if (isPercent(row.key)) { <span matTextSuffix>%</span> }
-                            <mat-hint>{{ row.hint }}</mat-hint>
                         </mat-form-field>
                         <mat-form-field>
                             <mat-label>As</mat-label>
-                            <mat-select [formField]="salaryForm[row.key].mode" [attr.aria-label]="row.label + ' entered as'">
-                                <mat-option value="amount">$ / check</mat-option>
+                            <mat-select [formField]="salaryForm[row.key].mode" [attr.aria-label]="'As, ' + row.label + ' deduction'">
+                                <mat-option value="amount">$/check</mat-option>
                                 <mat-option value="percent">% of pay</mat-option>
                             </mat-select>
                         </mat-form-field>
@@ -142,14 +142,14 @@
                             }
                         </button>
                         <button matIconButton type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="'More actions for ' + saved.name">
-                            <mat-icon>more_vert</mat-icon>
+                            <mat-icon fontIcon="more_vert"></mat-icon>
                         </button>
                         <mat-menu #menu="matMenu">
-                            <button mat-menu-item type="button" (click)="load(saved)"><mat-icon>open_in_new</mat-icon><span>Open</span></button>
-                            <button mat-menu-item type="button" (click)="rename(saved)"><mat-icon>edit</mat-icon><span>Rename</span></button>
-                            <button mat-menu-item type="button" (click)="duplicate(saved)"><mat-icon>content_copy</mat-icon><span>Duplicate</span></button>
-                            <a mat-menu-item routerLink="/budget-calculator" [queryParams]="{ salary: saved.id }"><mat-icon>payments</mat-icon><span>Budget with it</span></a>
-                            <button mat-menu-item type="button" (click)="remove(saved)"><mat-icon>delete</mat-icon><span>Delete</span></button>
+                            <button mat-menu-item type="button" (click)="load(saved)"><mat-icon fontIcon="open_in_new"></mat-icon><span>Open</span></button>
+                            <button mat-menu-item type="button" (click)="rename(saved)"><mat-icon fontIcon="edit"></mat-icon><span>Rename</span></button>
+                            <button mat-menu-item type="button" (click)="duplicate(saved)"><mat-icon fontIcon="content_copy"></mat-icon><span>Duplicate</span></button>
+                            <a mat-menu-item routerLink="/budget-calculator" [queryParams]="{ salary: saved.id }"><mat-icon fontIcon="payments"></mat-icon><span>Budget with it</span></a>
+                            <button mat-menu-item type="button" (click)="remove(saved)"><mat-icon fontIcon="delete"></mat-icon><span>Delete</span></button>
                         </mat-menu>
                     </li>
                     }
@@ -221,8 +221,8 @@
                 <p class="muted text-sm mt-2">Includes {{ r.overtimeYearly | currency }} a year of overtime.</p>
                 }
                 <div class="flex flex-wrap gap-2 mt-4 no-print">
-                    <button matButton="outlined" type="button" (click)="exportCsv()"><mat-icon>download</mat-icon>CSV</button>
-                    <button matButton="outlined" type="button" (click)="print()"><mat-icon>print</mat-icon>Print / PDF</button>
+                    <button matButton="outlined" type="button" (click)="exportCsv()"><mat-icon fontIcon="download"></mat-icon>CSV</button>
+                    <button matButton="outlined" type="button" (click)="print()"><mat-icon fontIcon="print"></mat-icon>Print / PDF</button>
                 </div>
             </mat-card-content>
         </mat-card>

@@ -1,0 +1,61 @@
+# Tests the client and publishes it to GitHub Pages on every push to main.
+# One-time setup: repository Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+name: Client - Deploy to GitHub Pages
+
+on:
+    push:
+        branches: [main]
+        paths:
+            - "client/**"
+            - ".github/workflows/pages.yml"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+    pages: write
+    id-token: write
+
+concurrency:
+    group: pages
+    cancel-in-progress: false
+
+defaults:
+    run:
+        working-directory: client
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v6
+            - uses: oven-sh/setup-bun@v2
+            - name: Install dependencies
+              run: bun install --frozen-lockfile
+            - name: Unit tests (includes the tax data check)
+              run: bun run test -- --watch=false
+            - name: Install browser
+              run: bunx playwright install --with-deps chromium
+            - name: Browser tests
+              run: bun run e2e -- --project=chromium
+              env:
+                  CI: "true"
+            - name: Build for Pages
+              # The site lives at https://<owner>.github.io/<repo>/, so links must start with /<repo>/.
+              run: bun run build -- --base-href "/${{ github.event.repository.name }}/"
+            - name: Fallback for deep links
+              # Pages has no rewrites; serving the app as 404.html lets /repo/budget-calculator load the app.
+              run: cp dist/client/browser/index.html dist/client/browser/404.html
+            - uses: actions/configure-pages@v5
+            - uses: actions/upload-pages-artifact@v4
+              with:
+                  path: client/dist/client/browser
+
+    deploy:
+        needs: build
+        runs-on: ubuntu-latest
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        steps:
+            - id: deployment
+              uses: actions/deploy-pages@v4

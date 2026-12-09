@@ -7,6 +7,7 @@ import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { AppDataService } from '../_core/_services/appData.service';
 import { downloadFile } from '../_shared/download';
+import { COUNTER_ENDPOINT } from '../_core/counter';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../_shared/dialogs/confirm-dialog/confirm-dialog.component';
 
 @Component({
@@ -18,6 +19,7 @@ export class DataComponent {
     private dialog = inject(MatDialog);
     data = inject(AppDataService);
 
+    counterEnabled = !!COUNTER_ENDPOINT;
     importMode = signal<'merge' | 'replace'>('merge');
     message = signal<{ text: string; error: boolean } | null>(null);
 

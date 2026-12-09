@@ -48,12 +48,12 @@ export class SalaryCalculatorComponent {
     payFrequencies = PAY_FREQUENCIES.map(value => ({ value, label: FREQUENCY_LABELS[value] }));
     filingStatuses = Object.entries(FILING_STATUS_LABELS).map(([value, label]) => ({ value: value as FilingStatus, label }));
     jurisdictions = this.tax.jurisdictions();
-    deductionRows: { key: DeductionKey; label: string; hint: string }[] = [
-        { key: 'medical', label: 'Medical', hint: 'Pre-tax. Also lowers Social Security and Medicare.' },
-        { key: 'dentalVision', label: 'Dental & vision', hint: 'Pre-tax. Also lowers Social Security and Medicare.' },
-        { key: 'retirement', label: '401(k) / 403(b)', hint: 'Pre-tax for income tax only.' },
-        { key: 'roth', label: 'Roth 401(k)', hint: 'Taken after tax.' },
-        { key: 'other', label: 'Other', hint: 'Taken after tax (union dues, ESPP...).' },
+    deductionRows: { key: DeductionKey; label: string }[] = [
+        { key: 'medical', label: 'Medical' },
+        { key: 'dentalVision', label: 'Dental & vision' },
+        { key: 'retirement', label: '401(k) / 403(b)' },
+        { key: 'roth', label: 'Roth 401(k)' },
+        { key: 'other', label: 'Other' },
     ];
 
     model = signal<SalaryInputs>(structuredClone(DEFAULT_SALARY_INPUTS));

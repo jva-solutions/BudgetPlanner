@@ -30,15 +30,15 @@
         </mat-select>
     </mat-form-field>
     }
-    <button matButton="outlined" type="button" (click)="newBudget()"><mat-icon>add</mat-icon>New budget</button>
+    <button matButton="outlined" type="button" (click)="newBudget()"><mat-icon fontIcon="add"></mat-icon>New budget</button>
     @if (budget()) {
-    <button matIconButton type="button" [matMenuTriggerFor]="budgetMenu" aria-label="More budget actions"><mat-icon>more_vert</mat-icon></button>
+    <button matIconButton type="button" [matMenuTriggerFor]="budgetMenu" aria-label="More budget actions"><mat-icon fontIcon="more_vert"></mat-icon></button>
     <mat-menu #budgetMenu="matMenu">
-        <button mat-menu-item type="button" (click)="renameBudget()"><mat-icon>edit</mat-icon><span>Rename</span></button>
-        <button mat-menu-item type="button" (click)="newBudget(true)"><mat-icon>content_copy</mat-icon><span>Make a copy</span></button>
-        <button mat-menu-item type="button" (click)="exportCsv()"><mat-icon>download</mat-icon><span>Download CSV</span></button>
-        <button mat-menu-item type="button" (click)="print()"><mat-icon>print</mat-icon><span>Print / PDF</span></button>
-        <button mat-menu-item type="button" (click)="deleteBudget()"><mat-icon>delete</mat-icon><span>Delete</span></button>
+        <button mat-menu-item type="button" (click)="renameBudget()"><mat-icon fontIcon="edit"></mat-icon><span>Rename</span></button>
+        <button mat-menu-item type="button" (click)="newBudget(true)"><mat-icon fontIcon="content_copy"></mat-icon><span>Make a copy</span></button>
+        <button mat-menu-item type="button" (click)="exportCsv()"><mat-icon fontIcon="download"></mat-icon><span>Download CSV</span></button>
+        <button mat-menu-item type="button" (click)="print()"><mat-icon fontIcon="print"></mat-icon><span>Print / PDF</span></button>
+        <button mat-menu-item type="button" (click)="deleteBudget()"><mat-icon fontIcon="delete"></mat-icon><span>Delete</span></button>
     </mat-menu>
     }
 </div>
@@ -111,8 +111,8 @@
                                 <td class="num">{{ perPaycheck(item) | currency }}</td>
                                 <td class="num">{{ item.dueDay ? item.dueDay : '—' }}</td>
                                 <td class="no-print whitespace-nowrap">
-                                    <button matIconButton type="button" (click)="editItem(item)" [attr.aria-label]="'Edit ' + item.name"><mat-icon>edit</mat-icon></button>
-                                    <button matIconButton type="button" (click)="deleteItem(item)" [attr.aria-label]="'Delete ' + item.name"><mat-icon>delete</mat-icon></button>
+                                    <button matIconButton type="button" (click)="editItem(item)" [attr.aria-label]="'Edit ' + item.name"><mat-icon fontIcon="edit"></mat-icon></button>
+                                    <button matIconButton type="button" (click)="deleteItem(item)" [attr.aria-label]="'Delete ' + item.name"><mat-icon fontIcon="delete"></mat-icon></button>
                                 </td>
                             </tr>
                             }
@@ -120,7 +120,7 @@
                     </table>
                 </div>
                 }
-                <button matButton="filled" type="button" class="mt-3 no-print" (click)="editItem()"><mat-icon>add</mat-icon>Add item</button>
+                <button matButton="filled" type="button" class="mt-3 no-print" (click)="editItem()"><mat-icon fontIcon="add"></mat-icon>Add item</button>
             </mat-card-content>
         </mat-card>
 
@@ -139,8 +139,8 @@
                         <div class="flex items-center gap-2">
                             <mat-slide-toggle class="no-print" [checked]="goal.included" (change)="toggleGoal(goal, $event.checked)" [aria-label]="'Include ' + goal.name"></mat-slide-toggle>
                             <strong class="grow">{{ goal.name }}</strong>
-                            <button matIconButton type="button" class="no-print" (click)="editGoal(goal)" [attr.aria-label]="'Edit ' + goal.name"><mat-icon>edit</mat-icon></button>
-                            <button matIconButton type="button" class="no-print" (click)="deleteGoal(goal)" [attr.aria-label]="'Delete ' + goal.name"><mat-icon>delete</mat-icon></button>
+                            <button matIconButton type="button" class="no-print" (click)="editGoal(goal)" [attr.aria-label]="'Edit ' + goal.name"><mat-icon fontIcon="edit"></mat-icon></button>
+                            <button matIconButton type="button" class="no-print" (click)="deleteGoal(goal)" [attr.aria-label]="'Delete ' + goal.name"><mat-icon fontIcon="delete"></mat-icon></button>
                         </div>
                         <progress class="goal-progress" [max]="goal.target || 1" [value]="goal.saved" [attr.aria-label]="goal.name + ' progress'"></progress>
                         <p class="text-sm">
@@ -156,7 +156,7 @@
                     }
                 </ul>
                 }
-                <button matButton="outlined" type="button" class="mt-3 no-print" (click)="editGoal()"><mat-icon>savings</mat-icon>Add goal</button>
+                <button matButton="outlined" type="button" class="mt-3 no-print" (click)="editGoal()"><mat-icon fontIcon="savings"></mat-icon>Add goal</button>
             </mat-card-content>
         </mat-card>
     </div>

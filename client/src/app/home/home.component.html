@@ -15,7 +15,7 @@
 <nav class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 max-w-6xl" aria-label="Tools">
     @for (tool of tools; track tool.link) {
     <a class="tool-card" [routerLink]="tool.link">
-        <mat-icon aria-hidden="true">{{ tool.icon }}</mat-icon>
+        <mat-icon aria-hidden="true" [fontIcon]="tool.icon"></mat-icon>
         <span class="tool-title">{{ tool.title }}</span>
         <span class="tool-detail">{{ tool.detail }}</span>
     </a>

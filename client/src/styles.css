@@ -56,7 +56,7 @@ a { color: var(--mat-sys-primary); }
 .tool-card mat-icon { color: var(--good); }
 .tool-title { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 1.15rem; }
 .tool-detail { color: var(--mat-sys-on-surface-variant); font-size: 0.9rem; }
-.stat-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+.stat-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
 .stat { display: flex; flex-direction: column; gap: 0.15rem; padding: 1rem; border-radius: 1rem; background: var(--surface-2); border-left: 4px solid var(--good); }
 .stat-bad { border-left-color: var(--bad); }
 .stat-bad .stat-value { color: var(--bad); }
@@ -125,4 +125,24 @@ a { color: var(--mat-sys-primary); }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* Links inside text are underlined so they don't rely on colour alone (WCAG 1.4.1). */
+p a, li a, .source a, .app-footer a, .notice a { text-decoration: underline; text-underline-offset: 2px; }
+
+/* @fontsource ships only the @font-face; this is the class Angular Material's <mat-icon> uses. */
+.material-icons {
+    font-family: 'Material Icons';
+    font-weight: normal;
+    font-style: normal;
+    font-size: 24px;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-block;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    font-feature-settings: 'liga';
+    -webkit-font-smoothing: antialiased;
 }

@@ -1,19 +1,58 @@
 # BudgetPlanner
 
-A budgeting app that starts from your paycheck. Set up your pay once (hourly or salary), add your bills, and see each one as a deduction from the paycheck that has to cover it, so you know what's left before payday. Includes a take-home pay calculator and a loan calculator that shows what a payment does to each paycheck.
+A budgeting app that starts from your paycheck. Work out your take-home pay once (hourly or salary), add your bills, and see each one as money set aside from the paycheck that has to cover it, so you know what's left before payday. Includes a loan calculator that shows what a payment does to your budget.
 
-Free and open source. No ads, no account, no subscription.
+Free and open source. No ads, no account, no subscription. Everything runs in your browser and your data stays on your device.
 
-> Not financial advice. The tax and take-home figures are estimates.
+> Not financial or tax advice. The tax and take-home figures are estimates.
+
+## What it does
+
+- **Salary calculator.** Salary or hourly pay (with averaged overtime). Covers federal income tax, all 50 states, DC and Puerto Rico, Social Security and Medicare. Pre-tax and after-tax deductions can be entered as % or $ per paycheck. Shows effective and marginal rates, a paycheck chart and a bracket-by-bracket breakdown. You can save, duplicate and compare salaries.
+- **Budget.** Several budgets per saved salary. Bills can be weekly, monthly, yearly and so on. Use the built-in categories or add your own. Also covers savings goals, which paycheck pays which bill, and months with an extra paycheck.
+- **Loan calculator.** Price and down payment, or a loan amount. Handles extra monthly payments, and for mortgages property tax, insurance, PMI and HOA fees. Shows the full schedule. You can compare a loan with a budget and add it with one click.
+- **Tax brackets.** Federal and state tables side by side, with sources and the date each was checked.
+- **Your data.** JSON backup and restore, CSV export, print to PDF, and delete everything.
+- Works offline after the first visit (installable PWA). Light and dark themes follow your device.
 
 ## Project layout
 
 | Folder | What's in it |
 |---|---|
-| `client/` | Angular web app |
-| `api/` | .NET API and tests |
+| `client/` | Angular web app (all calculations run in the browser) |
+| `client/public/tax/` | Tax tables, one JSON file per year (shared with the iOS app) |
+| `client/src/app/_core/_calc/` | Tax, salary, budget and loan math, plain TypeScript with unit tests |
+| `client/src/app/_core/_storage/` | IndexedDB storage, export and import |
+| `client/e2e/` | Browser tests (Playwright) including WCAG A/AA checks |
 | `IOS_APP/` | iOS app (early) |
-| `docker/`, `docker-compose.yml` | Local development with MySQL |
+| `docs/` | Plan and decisions |
+
+## Running it
+
+```sh
+cd client
+bun install
+bun start                          # https://localhost:4200 (uses certs/ for HTTPS)
+bun run test -- --watch=false      # unit tests, including the tax data check
+bunx playwright install chromium   # once
+bun run e2e                        # browser tests
+```
+
+Pushing to `main` runs the tests and publishes the site to GitHub Pages (`.github/workflows/pages.yml`). One-time setup: **Settings → Pages → Source: GitHub Actions**.
+
+Optional: to count visits without cookies, set `COUNTER_ENDPOINT` in `client/src/app/_core/counter.ts` to a GoatCounter URL. It is off by default.
+
+## Updating tax tables (once a year)
+
+New figures usually come out in October (IRS) and January (states).
+
+1. Copy `client/public/tax/2026.json` to `2027.json` and set `year` and `verified`.
+2. **Federal:** brackets and standard deductions for all three filing statuses, from the IRS revenue procedure for that year.
+3. **Social Security wage base:** from SSA (https://www.ssa.gov/oact/cola/cbb.html).
+4. **States:** from the Tax Foundation's "State Individual Income Tax Rates and Brackets" table for that year. Update each state's `source` and `verified`.
+5. **Puerto Rico:** check Hacienda or the PwC tax summary for changes.
+6. Add the file to `YEARS` in `client/src/app/_core/_services/taxData.service.ts`.
+7. Run `bun run test -- --watch=false`. The data check fails on gaps, bad rates or missing places. Update the federal figures in `taxData.spec.ts`.
 
 ## Support the project
 

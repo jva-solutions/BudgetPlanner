@@ -10,3 +10,6 @@ client/certs/
 
 # macOS
 .DS_Store
+
+# Leftovers from the retired .NET API (build output, local database)
+/api/

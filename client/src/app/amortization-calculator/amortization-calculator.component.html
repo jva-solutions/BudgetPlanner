@@ -26,7 +26,7 @@
                         </mat-form-field>
                         <mat-form-field>
                             <mat-label>As</mat-label>
-                            <mat-select [formField]="loanForm.downPayment.mode" aria-label="Down payment entered as">
+                            <mat-select [formField]="loanForm.downPayment.mode" aria-label="As, down payment">
                                 <mat-option value="percent">%</mat-option>
                                 <mat-option value="amount">$</mat-option>
                             </mat-select>
@@ -50,8 +50,8 @@
                             <input matInput type="number" inputmode="numeric" [formField]="loanForm.term">
                         </mat-form-field>
                         <mat-form-field>
-                            <mat-label>In</mat-label>
-                            <mat-select [formField]="loanForm.termUnit" aria-label="Term unit">
+                            <mat-label>Unit</mat-label>
+                            <mat-select [formField]="loanForm.termUnit">
                                 <mat-option value="years">Years</mat-option>
                                 <mat-option value="months">Months</mat-option>
                             </mat-select>
@@ -114,11 +114,11 @@
                     @for (saved of data.loans(); track saved.id) {
                     <li [class.active]="saved.id === loadedId()">
                         <button type="button" class="saved-name" (click)="load(saved)">{{ saved.name }}</button>
-                        <button matIconButton type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="'More actions for ' + saved.name"><mat-icon>more_vert</mat-icon></button>
+                        <button matIconButton type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="'More actions for ' + saved.name"><mat-icon fontIcon="more_vert"></mat-icon></button>
                         <mat-menu #menu="matMenu">
-                            <button mat-menu-item type="button" (click)="load(saved)"><mat-icon>open_in_new</mat-icon><span>Open</span></button>
-                            <button mat-menu-item type="button" (click)="rename(saved)"><mat-icon>edit</mat-icon><span>Rename</span></button>
-                            <button mat-menu-item type="button" (click)="remove(saved)"><mat-icon>delete</mat-icon><span>Delete</span></button>
+                            <button mat-menu-item type="button" (click)="load(saved)"><mat-icon fontIcon="open_in_new"></mat-icon><span>Open</span></button>
+                            <button mat-menu-item type="button" (click)="rename(saved)"><mat-icon fontIcon="edit"></mat-icon><span>Rename</span></button>
+                            <button mat-menu-item type="button" (click)="remove(saved)"><mat-icon fontIcon="delete"></mat-icon><span>Delete</span></button>
                         </mat-menu>
                     </li>
                     }
@@ -204,7 +204,7 @@
                     @if (c.alreadyAdded) { It is already in this budget, so "left over now" includes it. }
                     @if (c.leftMonthlyAfter < 0 && !c.alreadyAdded) { <span class="neg">The budget would come up short.</span> }
                 </p>
-                <button matButton="outlined" type="button" class="mt-2" (click)="addToBudget()"><mat-icon>playlist_add</mat-icon>{{ c.alreadyAdded ? 'Update in budget' : 'Add to budget' }}</button>
+                <button matButton="outlined" type="button" class="mt-2" (click)="addToBudget()"><mat-icon fontIcon="playlist_add"></mat-icon>{{ c.alreadyAdded ? 'Update in budget' : 'Add to budget' }}</button>
                 @if (!loaded()) { <p class="muted text-xs mt-1">Save the loan first if you want "Add to budget" to update the same item later.</p> }
                 }
                 }
@@ -218,8 +218,8 @@
             </mat-card-header>
             <mat-card-content>
                 <div class="flex flex-wrap gap-2 mb-3 no-print">
-                    <button matButton="outlined" type="button" (click)="exportCsv()"><mat-icon>download</mat-icon>CSV</button>
-                    <button matButton="outlined" type="button" (click)="print()"><mat-icon>print</mat-icon>Print / PDF</button>
+                    <button matButton="outlined" type="button" (click)="exportCsv()"><mat-icon fontIcon="download"></mat-icon>CSV</button>
+                    <button matButton="outlined" type="button" (click)="print()"><mat-icon fontIcon="print"></mat-icon>Print / PDF</button>
                 </div>
                 <mat-accordion multi displayMode="flat">
                     @for (y of r.years; track y.year) {

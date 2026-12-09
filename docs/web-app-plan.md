@@ -4,6 +4,8 @@ Goal: the web app runs entirely in the browser (GitHub Pages, works offline), wi
 
 Decisions from `web-app-questionnaire.md` are built into each phase below; see "Decisions summary" at the end.
 
+> **Status (2026-12-09): phases 0–5 are built** on branch `feature/client-only-app`. The API and Docker files are removed. Still open: the iOS app, 2027 tax tables once they are published, and turning on the visit counter if wanted. Known simplifications (each is shown to the user as a notice): no local taxes, state payroll programs (SDI, paid leave), credits or phase-outs beyond the flat personal credits; head of household uses state single-filer tables; Puerto Rico's credit for US tax and its gradual adjustment tax are not calculated.
+
 Order of work (as requested): **0. Foundation → 1. Tax brackets → 2. Salary calculator → 3. Budget calculator → 4. Amortization calculator → 5. Offline + deploy.**
 
 ## What exists today

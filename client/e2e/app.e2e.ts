@@ -1,0 +1,114 @@
+import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { choose, fill, nameDialog, saveSalary } from './helpers';
+
+test('salary: $60,000 in Florida paid every two weeks', async ({ page }) => {
+    await page.goto('/salary-calculator');
+    await fill(page, 'Yearly salary', 60000);
+    await choose(page, 'State or territory', 'Florida');
+    // 60,000 − 5,020 federal − 3,720 Social Security − 870 Medicare = 50,390 a year, ÷ 26
+    await expect(page.getByLabel('Summary')).toContainText('$1,938.08');
+    await expect(page.getByRole('row', { name: /Federal income tax/ })).toContainText('$5,020.00');
+});
+
+test('salary: hourly pay with overtime, Puerto Rico toggle', async ({ page }) => {
+    await page.goto('/salary-calculator');
+    await choose(page, "How you're paid", 'Hourly');
+    await fill(page, 'Hourly rate', 20);
+    await fill(page, 'Overtime hours / week', 5);
+    await choose(page, 'State or territory', 'Puerto Rico');
+    await expect(page.getByText('Includes $7,800.00 a year of overtime.')).toBeVisible();
+    await expect(page.getByRole('row', { name: /Federal income tax/ })).toContainText('$0.00');
+    await page.getByRole('switch', { name: /US-source income/ }).click();
+    await expect(page.getByRole('row', { name: /Federal income tax/ })).not.toContainText('$0.00');
+});
+
+test('salaries are saved, survive a reload and can be compared', async ({ page }) => {
+    await saveSalary(page, 'Job A', 50000, 'Texas');
+    await page.getByRole('button', { name: 'Start over' }).click();
+    await saveSalary(page, 'Job B', 70000, 'New York');
+    await page.reload();
+    await page.getByRole('checkbox', { name: 'Compare Job A' }).check();
+    await page.getByRole('checkbox', { name: 'Compare Job B' }).check();
+    await expect(page.getByRole('table', { name: /Comparison/ })).toContainText('Take-home (year)');
+});
+
+test('budget: items, per paycheck totals and paycheck plan', async ({ page }) => {
+    await saveSalary(page, 'Main job', 60000, 'Florida');
+    await page.goto('/budget-calculator');
+    await page.getByRole('button', { name: 'Create a budget' }).click();
+    await nameDialog(page, 'Home');
+
+    await page.getByRole('button', { name: 'Add item' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox', { name: 'Name' }).fill('Rent');
+    await dialog.getByRole('spinbutton', { name: 'Amount' }).fill('1300');
+    await dialog.getByRole('spinbutton', { name: 'Due day of the month' }).fill('1');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+
+    // 1,300 × 12 ÷ 26 = 600 per paycheck; 1,938.08 − 600 = 1,338.08 left
+    await expect(page.getByLabel('Budget summary')).toContainText('$600.00');
+    await expect(page.getByLabel('Budget summary')).toContainText('$1,338.08');
+
+    await page.getByLabel('Next payday').fill('2027-01-08');
+    await expect(page.getByText('Rent · due Feb 1')).toBeVisible();
+    await expect(page.getByText(/Extra paycheck months/)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Add goal' }).click();
+    await page.getByRole('dialog').getByRole('textbox', { name: 'Goal' }).fill('Trip');
+    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Trip')).toBeVisible();
+});
+
+test('loan: 0% APR, extra payments and add to budget', async ({ page }) => {
+    await saveSalary(page, 'Main job', 60000, 'Florida');
+    await page.goto('/budget-calculator');
+    await page.getByRole('button', { name: 'Create a budget' }).click();
+    await nameDialog(page, 'Home');
+
+    await page.goto('/amortization-calculator');
+    await fill(page, 'Loan amount', 12000);
+    await fill(page, 'Term', 12);
+    await choose(page, 'Unit', 'Months');
+    await expect(page.getByLabel('Loan summary')).toContainText('$1,000.00');
+    await expect(page.getByLabel('Loan summary')).toContainText('12 payments');
+
+    await fill(page, 'Interest rate (APR)', 6);
+    await fill(page, 'Extra payment each month', 500);
+    await expect(page.getByText(/finishes \d+ months early/)).toBeVisible();
+
+    await choose(page, 'Compare with budget', /Home/);
+    await page.getByRole('button', { name: 'Add to budget' }).click();
+    await expect(page.getByText('Added "Loan payment" in Home')).toBeVisible();
+    await page.goto('/budget-calculator');
+    await expect(page.getByRole('row', { name: /Loan payment/ })).toBeVisible();
+});
+
+test('tax brackets: state switch and sources', async ({ page }) => {
+    await page.goto('/tax-brackets');
+    await choose(page, 'State or territory', 'California');
+    await expect(page.getByRole('cell', { name: '13.3%' }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: /Tax Foundation/ })).toBeVisible();
+    await choose(page, 'Filing status', 'Married filing jointly');
+    await expect(page.getByText('$32,200')).toBeVisible();
+});
+
+test('data: backup download and delete all', async ({ page }) => {
+    await saveSalary(page, 'Backup me', 40000, 'Ohio');
+    await page.goto('/data');
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: /Download backup/ }).click();
+    expect((await download).suggestedFilename()).toMatch(/^budget-planner-backup-\d{4}-\d{2}-\d{2}\.json$/);
+    await page.getByRole('button', { name: /Delete all data/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete everything' }).click();
+    await expect(page.getByText('0 salaries, 0 budgets, 0 loans')).toBeVisible();
+});
+
+for (const path of ['/', '/salary-calculator', '/budget-calculator', '/amortization-calculator', '/tax-brackets', '/data']) {
+    test(`no WCAG A/AA violations on ${path}`, async ({ page }) => {
+        await page.goto(path);
+        await page.waitForLoadState('networkidle');
+        const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+        expect(results.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    });
+}
