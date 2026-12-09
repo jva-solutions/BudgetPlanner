@@ -1,0 +1,2663 @@
+{
+ "year": 2026,
+ "verified": "2026-12-09",
+ "notes": [
+  "Estimates only, not tax advice.",
+  "Local (city and county) income taxes are not included.",
+  "State figures use single-filer brackets for head of household."
+ ],
+ "federal": {
+  "brackets": {
+   "single": [
+    {
+     "rate": 10,
+     "over": 0
+    },
+    {
+     "rate": 12,
+     "over": 12400
+    },
+    {
+     "rate": 22,
+     "over": 50400
+    },
+    {
+     "rate": 24,
+     "over": 105700
+    },
+    {
+     "rate": 32,
+     "over": 201775
+    },
+    {
+     "rate": 35,
+     "over": 256225
+    },
+    {
+     "rate": 37,
+     "over": 640600
+    }
+   ],
+   "marriedJoint": [
+    {
+     "rate": 10,
+     "over": 0
+    },
+    {
+     "rate": 12,
+     "over": 24800
+    },
+    {
+     "rate": 22,
+     "over": 100800
+    },
+    {
+     "rate": 24,
+     "over": 211400
+    },
+    {
+     "rate": 32,
+     "over": 403550
+    },
+    {
+     "rate": 35,
+     "over": 512450
+    },
+    {
+     "rate": 37,
+     "over": 768700
+    }
+   ],
+   "headOfHousehold": [
+    {
+     "rate": 10,
+     "over": 0
+    },
+    {
+     "rate": 12,
+     "over": 17700
+    },
+    {
+     "rate": 22,
+     "over": 67450
+    },
+    {
+     "rate": 24,
+     "over": 105700
+    },
+    {
+     "rate": 32,
+     "over": 201750
+    },
+    {
+     "rate": 35,
+     "over": 256200
+    },
+    {
+     "rate": 37,
+     "over": 640600
+    }
+   ]
+  },
+  "standardDeduction": {
+   "single": 16100,
+   "marriedJoint": 32200,
+   "headOfHousehold": 24150
+  },
+  "source": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
+  "verified": "2026-12-09"
+ },
+ "fica": {
+  "socialSecurityRate": 6.2,
+  "socialSecurityWageBase": 184500,
+  "medicareRate": 1.45,
+  "additionalMedicareRate": 0.9,
+  "additionalMedicareThreshold": {
+   "single": 200000,
+   "marriedJoint": 250000,
+   "headOfHousehold": 200000
+  },
+  "source": "https://www.ssa.gov/oact/cola/cbb.html",
+  "verified": "2026-12-09"
+ },
+ "jurisdictions": {
+  "AL": {
+   "code": "AL",
+   "name": "Alabama",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 2,
+      "over": 0
+     },
+     {
+      "rate": 4,
+      "over": 500
+     },
+     {
+      "rate": 5,
+      "over": 3000
+     }
+    ],
+    "married": [
+     {
+      "rate": 2,
+      "over": 0
+     },
+     {
+      "rate": 4,
+      "over": 1000
+     },
+     {
+      "rate": 5,
+      "over": 6000
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 3000,
+    "married": 8500
+   },
+   "personalExemption": {
+    "single": 1500,
+    "married": 3000
+   },
+   "notes": [
+    "The standard deduction shown is the maximum; it shrinks as income rises, so tax may be a little higher.",
+    "Alabama lets you deduct federal income tax paid; this app does not apply that.",
+    "Some cities and counties add local income tax, which is not included."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "AK": {
+   "code": "AK",
+   "name": "Alaska",
+   "type": "none",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [],
+    "married": []
+   },
+   "standardDeduction": {
+    "single": 0,
+    "married": 0
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "No state income tax on wages."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "AZ": {
+   "code": "AZ",
+   "name": "Arizona",
+   "type": "flat",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 2.5,
+      "over": 0
+     }
+    ],
+    "married": [
+     {
+      "rate": 2.5,
+      "over": 0
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 8350,
+    "married": 16700
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "AR": {
+   "code": "AR",
+   "name": "Arkansas",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 2,
+      "over": 0
+     },
+     {
+      "rate": 3.9,
+      "over": 4600
+     }
+    ],
+    "married": [
+     {
+      "rate": 2,
+      "over": 0
+     },
+     {
+      "rate": 3.9,
+      "over": 4600
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 2470,
+    "married": 4940
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "Arkansas gives a personal tax credit instead of an exemption; it is applied."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09",
+   "personalCredit": {
+    "single": 29,
+    "married": 58
+   }
+  },
+  "CA": {
+   "code": "CA",
+   "name": "California",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 1,
+      "over": 0
+     },
+     {
+      "rate": 2,
+      "over": 11079
+     },
+     {
+      "rate": 4,
+      "over": 26264
+     },
+     {
+      "rate": 6,
+      "over": 41452
+     },
+     {
+      "rate": 8,
+      "over": 57542
+     },
+     {
+      "rate": 9.3,
+      "over": 72724
+     },
+     {
+      "rate": 10.3,
+      "over": 371479
+     },
+     {
+      "rate": 11.3,
+      "over": 445771
+     },
+     {
+      "rate": 12.3,
+      "over": 742953
+     },
+     {
+      "rate": 13.3,
+      "over": 1000000
+     }
+    ],
+    "married": [
+     {
+      "rate": 1,
+      "over": 0
+     },
+     {
+      "rate": 2,
+      "over": 22158
+     },
+     {
+      "rate": 4,
+      "over": 52528
+     },
+     {
+      "rate": 6,
+      "over": 82904
+     },
+     {
+      "rate": 8,
+      "over": 115084
+     },
+     {
+      "rate": 9.3,
+      "over": 145448
+     },
+     {
+      "rate": 10.3,
+      "over": 742958
+     },
+     {
+      "rate": 11.3,
+      "over": 891542
+     },
+     {
+      "rate": 12.3,
+      "over": 1000000
+     },
+     {
+      "rate": 13.3,
+      "over": 1485906
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 5540,
+    "married": 11080
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "California gives a personal exemption credit; it is applied.",
+    "The 13.3% rate includes the 1% mental health services tax above $1M.",
+    "California State Disability Insurance (SDI, about 1.1% of wages) comes out of paychecks but is not included."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09",
+   "personalCredit": {
+    "single": 153,
+    "married": 306
+   }
+  },
+  "CO": {
+   "code": "CO",
+   "name": "Colorado",
+   "type": "flat",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 4.4,
+      "over": 0
+     }
+    ],
+    "married": [
+     {
+      "rate": 4.4,
+      "over": 0
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 16100,
+    "married": 32200
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "Some Colorado cities (for example Denver) charge a small occupational tax that is not included."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "CT": {
+   "code": "CT",
+   "name": "Connecticut",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 2,
+      "over": 0
+     },
+     {
+      "rate": 4.5,
+      "over": 10000
+     },
+     {
+      "rate": 5.5,
+      "over": 50000
+     },
+     {
+      "rate": 6,
+      "over": 100000
+     },
+     {
+      "rate": 6.5,
+      "over": 200000
+     },
+     {
+      "rate": 6.9,
+      "over": 250000
+     },
+     {
+      "rate": 6.99,
+      "over": 500000
+     }
+    ],
+    "married": [
+     {
+      "rate": 2,
+      "over": 0
+     },
+     {
+      "rate": 4.5,
+      "over": 20000
+     },
+     {
+      "rate": 5.5,
+      "over": 100000
+     },
+     {
+      "rate": 6,
+      "over": 200000
+     },
+     {
+      "rate": 6.5,
+      "over": 400000
+     },
+     {
+      "rate": 6.9,
+      "over": 500000
+     },
+     {
+      "rate": 6.99,
+      "over": 1000000
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 0,
+    "married": 0
+   },
+   "personalExemption": {
+    "single": 15000,
+    "married": 24000
+   },
+   "notes": [
+    "Connecticut's personal exemption phases out at higher incomes and has recapture rules; this app applies the full exemption.",
+    "Connecticut Paid Leave (0.5% of wages) is not included."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "DE": {
+   "code": "DE",
+   "name": "Delaware",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 2.2,
+      "over": 2000
+     },
+     {
+      "rate": 3.9,
+      "over": 5000
+     },
+     {
+      "rate": 4.8,
+      "over": 10000
+     },
+     {
+      "rate": 5.2,
+      "over": 20000
+     },
+     {
+      "rate": 5.55,
+      "over": 25000
+     },
+     {
+      "rate": 6.6,
+      "over": 60000
+     }
+    ],
+    "married": [
+     {
+      "rate": 2.2,
+      "over": 2000
+     },
+     {
+      "rate": 3.9,
+      "over": 5000
+     },
+     {
+      "rate": 4.8,
+      "over": 10000
+     },
+     {
+      "rate": 5.2,
+      "over": 20000
+     },
+     {
+      "rate": 5.55,
+      "over": 25000
+     },
+     {
+      "rate": 6.6,
+      "over": 60000
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 3250,
+    "married": 6500
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "Delaware gives a personal credit instead of an exemption; it is applied.",
+    "Wilmington's city wage tax is not included."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09",
+   "personalCredit": {
+    "single": 110,
+    "married": 220
+   }
+  },
+  "DC": {
+   "code": "DC",
+   "name": "District of Columbia",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 4,
+      "over": 0
+     },
+     {
+      "rate": 6,
+      "over": 10000
+     },
+     {
+      "rate": 6.5,
+      "over": 40000
+     },
+     {
+      "rate": 8.5,
+      "over": 60000
+     },
+     {
+      "rate": 9.25,
+      "over": 250000
+     },
+     {
+      "rate": 9.75,
+      "over": 500000
+     },
+     {
+      "rate": 10.75,
+      "over": 1000000
+     }
+    ],
+    "married": [
+     {
+      "rate": 4,
+      "over": 0
+     },
+     {
+      "rate": 6,
+      "over": 10000
+     },
+     {
+      "rate": 6.5,
+      "over": 40000
+     },
+     {
+      "rate": 8.5,
+      "over": 60000
+     },
+     {
+      "rate": 9.25,
+      "over": 250000
+     },
+     {
+      "rate": 9.75,
+      "over": 500000
+     },
+     {
+      "rate": 10.75,
+      "over": 1000000
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 16100,
+    "married": 32200
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "FL": {
+   "code": "FL",
+   "name": "Florida",
+   "type": "none",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [],
+    "married": []
+   },
+   "standardDeduction": {
+    "single": 0,
+    "married": 0
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "No state income tax on wages."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "GA": {
+   "code": "GA",
+   "name": "Georgia",
+   "type": "flat",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 5.19,
+      "over": 0
+     }
+    ],
+    "married": [
+     {
+      "rate": 5.19,
+      "over": 0
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 12000,
+    "married": 24000
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "HI": {
+   "code": "HI",
+   "name": "Hawaii",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 1.4,
+      "over": 0
+     },
+     {
+      "rate": 3.2,
+      "over": 9600
+     },
+     {
+      "rate": 5.5,
+      "over": 14400
+     },
+     {
+      "rate": 6.4,
+      "over": 19200
+     },
+     {
+      "rate": 6.8,
+      "over": 24000
+     },
+     {
+      "rate": 7.2,
+      "over": 36000
+     },
+     {
+      "rate": 7.6,
+      "over": 48000
+     },
+     {
+      "rate": 7.9,
+      "over": 125000
+     },
+     {
+      "rate": 8.25,
+      "over": 175000
+     },
+     {
+      "rate": 9,
+      "over": 225000
+     },
+     {
+      "rate": 10,
+      "over": 275000
+     },
+     {
+      "rate": 11,
+      "over": 325000
+     }
+    ],
+    "married": [
+     {
+      "rate": 1.4,
+      "over": 0
+     },
+     {
+      "rate": 3.2,
+      "over": 19200
+     },
+     {
+      "rate": 5.5,
+      "over": 28800
+     },
+     {
+      "rate": 6.4,
+      "over": 38400
+     },
+     {
+      "rate": 6.8,
+      "over": 48000
+     },
+     {
+      "rate": 7.2,
+      "over": 72000
+     },
+     {
+      "rate": 7.6,
+      "over": 96000
+     },
+     {
+      "rate": 7.9,
+      "over": 250000
+     },
+     {
+      "rate": 8.25,
+      "over": 350000
+     },
+     {
+      "rate": 9,
+      "over": 450000
+     },
+     {
+      "rate": 10,
+      "over": 550000
+     },
+     {
+      "rate": 11,
+      "over": 650000
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 4400,
+    "married": 8800
+   },
+   "personalExemption": {
+    "single": 1144,
+    "married": 2288
+   },
+   "notes": [
+    "Hawaii Temporary Disability Insurance payroll deductions are not included."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "ID": {
+   "code": "ID",
+   "name": "Idaho",
+   "type": "flat",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 5.3,
+      "over": 4811
+     }
+    ],
+    "married": [
+     {
+      "rate": 5.3,
+      "over": 9622
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 16100,
+    "married": 32200
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "IL": {
+   "code": "IL",
+   "name": "Illinois",
+   "type": "flat",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 4.95,
+      "over": 0
+     }
+    ],
+    "married": [
+     {
+      "rate": 4.95,
+      "over": 0
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 0,
+    "married": 0
+   },
+   "personalExemption": {
+    "single": 2925,
+    "married": 5850
+   },
+   "notes": [],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "IN": {
+   "code": "IN",
+   "name": "Indiana",
+   "type": "flat",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 2.95,
+      "over": 0
+     }
+    ],
+    "married": [
+     {
+      "rate": 2.95,
+      "over": 0
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 0,
+    "married": 0
+   },
+   "personalExemption": {
+    "single": 1000,
+    "married": 2000
+   },
+   "notes": [
+    "Indiana counties add a local income tax (often 1% to 3%), which is not included."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "IA": {
+   "code": "IA",
+   "name": "Iowa",
+   "type": "flat",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 3.8,
+      "over": 0
+     }
+    ],
+    "married": [
+     {
+      "rate": 3.8,
+      "over": 0
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 16100,
+    "married": 32200
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "Iowa gives a personal credit instead of an exemption; it is applied."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09",
+   "personalCredit": {
+    "single": 40,
+    "married": 80
+   }
+  },
+  "KS": {
+   "code": "KS",
+   "name": "Kansas",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 5.2,
+      "over": 0
+     },
+     {
+      "rate": 5.58,
+      "over": 23000
+     }
+    ],
+    "married": [
+     {
+      "rate": 5.2,
+      "over": 0
+     },
+     {
+      "rate": 5.58,
+      "over": 46000
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 3605,
+    "married": 8240
+   },
+   "personalExemption": {
+    "single": 9160,
+    "married": 18320
+   },
+   "notes": [],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "KY": {
+   "code": "KY",
+   "name": "Kentucky",
+   "type": "flat",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 3.5,
+      "over": 0
+     }
+    ],
+    "married": [
+     {
+      "rate": 3.5,
+      "over": 0
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 3360,
+    "married": 3360
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "Many Kentucky cities and counties charge an occupational license tax on wages, which is not included."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "LA": {
+   "code": "LA",
+   "name": "Louisiana",
+   "type": "flat",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 3,
+      "over": 0
+     }
+    ],
+    "married": [
+     {
+      "rate": 3,
+      "over": 0
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 12875,
+    "married": 25750
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "ME": {
+   "code": "ME",
+   "name": "Maine",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 5.8,
+      "over": 0
+     },
+     {
+      "rate": 6.75,
+      "over": 27399
+     },
+     {
+      "rate": 7.15,
+      "over": 64849
+     }
+    ],
+    "married": [
+     {
+      "rate": 5.8,
+      "over": 0
+     },
+     {
+      "rate": 6.75,
+      "over": 54849
+     },
+     {
+      "rate": 7.15,
+      "over": 129749
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 8350,
+    "married": 16700
+   },
+   "personalExemption": {
+    "single": 5300,
+    "married": 10600
+   },
+   "notes": [
+    "Maine's deduction and exemption phase out at higher incomes; this app applies the full amounts."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "MD": {
+   "code": "MD",
+   "name": "Maryland",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 2,
+      "over": 0
+     },
+     {
+      "rate": 3,
+      "over": 1000
+     },
+     {
+      "rate": 4,
+      "over": 2000
+     },
+     {
+      "rate": 4.75,
+      "over": 3000
+     },
+     {
+      "rate": 5,
+      "over": 100000
+     },
+     {
+      "rate": 5.25,
+      "over": 125000
+     },
+     {
+      "rate": 5.5,
+      "over": 150000
+     },
+     {
+      "rate": 5.75,
+      "over": 250000
+     },
+     {
+      "rate": 6.25,
+      "over": 500000
+     },
+     {
+      "rate": 6.5,
+      "over": 1000000
+     }
+    ],
+    "married": [
+     {
+      "rate": 2,
+      "over": 0
+     },
+     {
+      "rate": 3,
+      "over": 1000
+     },
+     {
+      "rate": 4,
+      "over": 2000
+     },
+     {
+      "rate": 4.75,
+      "over": 3000
+     },
+     {
+      "rate": 5,
+      "over": 150000
+     },
+     {
+      "rate": 5.25,
+      "over": 175000
+     },
+     {
+      "rate": 5.5,
+      "over": 225000
+     },
+     {
+      "rate": 5.75,
+      "over": 300000
+     },
+     {
+      "rate": 6.25,
+      "over": 600000
+     },
+     {
+      "rate": 6.5,
+      "over": 1200000
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 3350,
+    "married": 6700
+   },
+   "personalExemption": {
+    "single": 3200,
+    "married": 6400
+   },
+   "notes": [
+    "Maryland counties add a local income tax (about 2.25% to 3.3%), which is not included."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "MA": {
+   "code": "MA",
+   "name": "Massachusetts",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 5,
+      "over": 0
+     },
+     {
+      "rate": 9,
+      "over": 1083150
+     }
+    ],
+    "married": [
+     {
+      "rate": 5,
+      "over": 0
+     },
+     {
+      "rate": 9,
+      "over": 1083150
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 0,
+    "married": 0
+   },
+   "personalExemption": {
+    "single": 4400,
+    "married": 8800
+   },
+   "notes": [
+    "Massachusetts Paid Family and Medical Leave payroll deductions are not included."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "MI": {
+   "code": "MI",
+   "name": "Michigan",
+   "type": "flat",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 4.25,
+      "over": 0
+     }
+    ],
+    "married": [
+     {
+      "rate": 4.25,
+      "over": 0
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 0,
+    "married": 0
+   },
+   "personalExemption": {
+    "single": 5900,
+    "married": 11800
+   },
+   "notes": [
+    "Some Michigan cities (for example Detroit) charge a city income tax, which is not included."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "MN": {
+   "code": "MN",
+   "name": "Minnesota",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 5.35,
+      "over": 0
+     },
+     {
+      "rate": 6.8,
+      "over": 33310
+     },
+     {
+      "rate": 7.85,
+      "over": 109430
+     },
+     {
+      "rate": 9.85,
+      "over": 203150
+     }
+    ],
+    "married": [
+     {
+      "rate": 5.35,
+      "over": 0
+     },
+     {
+      "rate": 6.8,
+      "over": 48700
+     },
+     {
+      "rate": 7.85,
+      "over": 193480
+     },
+     {
+      "rate": 9.85,
+      "over": 337930
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 15300,
+    "married": 30600
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "Minnesota Paid Leave payroll deductions are not included."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "MS": {
+   "code": "MS",
+   "name": "Mississippi",
+   "type": "flat",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 4,
+      "over": 10000
+     }
+    ],
+    "married": [
+     {
+      "rate": 4,
+      "over": 10000
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 2300,
+    "married": 4600
+   },
+   "personalExemption": {
+    "single": 6000,
+    "married": 12000
+   },
+   "notes": [
+    "The first $10,000 of taxable income is taxed at 0%."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "MO": {
+   "code": "MO",
+   "name": "Missouri",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 2,
+      "over": 1348
+     },
+     {
+      "rate": 2.5,
+      "over": 2696
+     },
+     {
+      "rate": 3,
+      "over": 4044
+     },
+     {
+      "rate": 3.5,
+      "over": 5392
+     },
+     {
+      "rate": 4,
+      "over": 6740
+     },
+     {
+      "rate": 4.5,
+      "over": 8088
+     },
+     {
+      "rate": 4.7,
+      "over": 9436
+     }
+    ],
+    "married": [
+     {
+      "rate": 2,
+      "over": 1348
+     },
+     {
+      "rate": 2.5,
+      "over": 2696
+     },
+     {
+      "rate": 3,
+      "over": 4044
+     },
+     {
+      "rate": 3.5,
+      "over": 5392
+     },
+     {
+      "rate": 4,
+      "over": 6740
+     },
+     {
+      "rate": 4.5,
+      "over": 8088
+     },
+     {
+      "rate": 4.7,
+      "over": 9436
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 16100,
+    "married": 32200
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "Kansas City and St. Louis charge a 1% earnings tax, which is not included."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "MT": {
+   "code": "MT",
+   "name": "Montana",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 4.7,
+      "over": 0
+     },
+     {
+      "rate": 5.65,
+      "over": 47500
+     }
+    ],
+    "married": [
+     {
+      "rate": 4.7,
+      "over": 0
+     },
+     {
+      "rate": 5.65,
+      "over": 95000
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 16100,
+    "married": 32200
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "NE": {
+   "code": "NE",
+   "name": "Nebraska",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 2.46,
+      "over": 0
+     },
+     {
+      "rate": 3.51,
+      "over": 4130
+     },
+     {
+      "rate": 4.55,
+      "over": 24760
+     }
+    ],
+    "married": [
+     {
+      "rate": 2.46,
+      "over": 0
+     },
+     {
+      "rate": 3.51,
+      "over": 8250
+     },
+     {
+      "rate": 4.55,
+      "over": 49530
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 8850,
+    "married": 17700
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "Nebraska gives a personal credit instead of an exemption; it is applied."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09",
+   "personalCredit": {
+    "single": 176,
+    "married": 352
+   }
+  },
+  "NV": {
+   "code": "NV",
+   "name": "Nevada",
+   "type": "none",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [],
+    "married": []
+   },
+   "standardDeduction": {
+    "single": 0,
+    "married": 0
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "No state income tax on wages."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "NH": {
+   "code": "NH",
+   "name": "New Hampshire",
+   "type": "none",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [],
+    "married": []
+   },
+   "standardDeduction": {
+    "single": 0,
+    "married": 0
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "No state income tax on wages.",
+    "The interest and dividends tax was repealed for 2025."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "NJ": {
+   "code": "NJ",
+   "name": "New Jersey",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 1.4,
+      "over": 0
+     },
+     {
+      "rate": 1.75,
+      "over": 20000
+     },
+     {
+      "rate": 3.5,
+      "over": 35000
+     },
+     {
+      "rate": 5.53,
+      "over": 40000
+     },
+     {
+      "rate": 6.37,
+      "over": 75000
+     },
+     {
+      "rate": 8.97,
+      "over": 500000
+     },
+     {
+      "rate": 10.75,
+      "over": 1000000
+     }
+    ],
+    "married": [
+     {
+      "rate": 1.4,
+      "over": 0
+     },
+     {
+      "rate": 1.75,
+      "over": 20000
+     },
+     {
+      "rate": 2.45,
+      "over": 50000
+     },
+     {
+      "rate": 3.5,
+      "over": 70000
+     },
+     {
+      "rate": 5.53,
+      "over": 80000
+     },
+     {
+      "rate": 6.37,
+      "over": 150000
+     },
+     {
+      "rate": 8.97,
+      "over": 500000
+     },
+     {
+      "rate": 10.75,
+      "over": 1000000
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 0,
+    "married": 0
+   },
+   "personalExemption": {
+    "single": 1000,
+    "married": 2000
+   },
+   "notes": [
+    "New Jersey disability and family leave insurance payroll deductions are not included."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "NM": {
+   "code": "NM",
+   "name": "New Mexico",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 1.5,
+      "over": 0
+     },
+     {
+      "rate": 3.2,
+      "over": 5500
+     },
+     {
+      "rate": 4.3,
+      "over": 16500
+     },
+     {
+      "rate": 4.7,
+      "over": 33500
+     },
+     {
+      "rate": 4.9,
+      "over": 66500
+     },
+     {
+      "rate": 5.9,
+      "over": 210000
+     }
+    ],
+    "married": [
+     {
+      "rate": 1.5,
+      "over": 0
+     },
+     {
+      "rate": 3.2,
+      "over": 8000
+     },
+     {
+      "rate": 4.3,
+      "over": 25000
+     },
+     {
+      "rate": 4.7,
+      "over": 50000
+     },
+     {
+      "rate": 4.9,
+      "over": 100000
+     },
+     {
+      "rate": 5.9,
+      "over": 315000
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 16100,
+    "married": 32200
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "NY": {
+   "code": "NY",
+   "name": "New York",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 3.9,
+      "over": 0
+     },
+     {
+      "rate": 4.4,
+      "over": 8500
+     },
+     {
+      "rate": 5.15,
+      "over": 11700
+     },
+     {
+      "rate": 5.4,
+      "over": 13900
+     },
+     {
+      "rate": 5.9,
+      "over": 80650
+     },
+     {
+      "rate": 6.85,
+      "over": 215400
+     },
+     {
+      "rate": 9.65,
+      "over": 1077550
+     },
+     {
+      "rate": 10.3,
+      "over": 5000000
+     },
+     {
+      "rate": 10.9,
+      "over": 25000000
+     }
+    ],
+    "married": [
+     {
+      "rate": 3.9,
+      "over": 0
+     },
+     {
+      "rate": 4.4,
+      "over": 17150
+     },
+     {
+      "rate": 5.15,
+      "over": 23600
+     },
+     {
+      "rate": 5.4,
+      "over": 27900
+     },
+     {
+      "rate": 5.9,
+      "over": 161550
+     },
+     {
+      "rate": 6.85,
+      "over": 323200
+     },
+     {
+      "rate": 9.65,
+      "over": 2155350
+     },
+     {
+      "rate": 10.3,
+      "over": 5000000
+     },
+     {
+      "rate": 10.9,
+      "over": 25000000
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 8000,
+    "married": 16050
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "New York City and Yonkers income taxes are not included.",
+    "New York disability and paid family leave payroll deductions are not included.",
+    "At high incomes New York recaptures the benefit of lower brackets; this app does not apply that."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "NC": {
+   "code": "NC",
+   "name": "North Carolina",
+   "type": "flat",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 3.99,
+      "over": 0
+     }
+    ],
+    "married": [
+     {
+      "rate": 3.99,
+      "over": 0
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 12750,
+    "married": 25500
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "ND": {
+   "code": "ND",
+   "name": "North Dakota",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 1.95,
+      "over": 48475
+     },
+     {
+      "rate": 2.5,
+      "over": 244825
+     }
+    ],
+    "married": [
+     {
+      "rate": 1.95,
+      "over": 80975
+     },
+     {
+      "rate": 2.5,
+      "over": 298075
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 16100,
+    "married": 32200
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "Taxable income below the first bracket is taxed at 0%."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "OH": {
+   "code": "OH",
+   "name": "Ohio",
+   "type": "flat",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 2.75,
+      "over": 26050
+     }
+    ],
+    "married": [
+     {
+      "rate": 2.75,
+      "over": 26050
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 0,
+    "married": 0
+   },
+   "personalExemption": {
+    "single": 2400,
+    "married": 4800
+   },
+   "notes": [
+    "Income up to $26,050 is taxed at 0%.",
+    "Ohio cities and school districts charge local income taxes, which are not included.",
+    "Ohio's personal exemption shrinks at higher incomes; this app applies the full amount."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "OK": {
+   "code": "OK",
+   "name": "Oklahoma",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 2.5,
+      "over": 3750
+     },
+     {
+      "rate": 3.5,
+      "over": 4900
+     },
+     {
+      "rate": 4.5,
+      "over": 7200
+     }
+    ],
+    "married": [
+     {
+      "rate": 2.5,
+      "over": 7500
+     },
+     {
+      "rate": 3.5,
+      "over": 9800
+     },
+     {
+      "rate": 4.5,
+      "over": 14400
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 6350,
+    "married": 12700
+   },
+   "personalExemption": {
+    "single": 1000,
+    "married": 2000
+   },
+   "notes": [],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "OR": {
+   "code": "OR",
+   "name": "Oregon",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 4.75,
+      "over": 0
+     },
+     {
+      "rate": 6.75,
+      "over": 4550
+     },
+     {
+      "rate": 8.75,
+      "over": 11400
+     },
+     {
+      "rate": 9.9,
+      "over": 125000
+     }
+    ],
+    "married": [
+     {
+      "rate": 4.75,
+      "over": 0
+     },
+     {
+      "rate": 6.75,
+      "over": 9100
+     },
+     {
+      "rate": 8.75,
+      "over": 22800
+     },
+     {
+      "rate": 9.9,
+      "over": 250000
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 2910,
+    "married": 5820
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "Oregon gives a personal credit instead of an exemption; it is applied.",
+    "Oregon lets you subtract part of your federal tax; this app does not apply that, so the estimate may be high.",
+    "Oregon statewide transit tax, Paid Leave Oregon and Portland-area local taxes are not included."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09",
+   "personalCredit": {
+    "single": 256,
+    "married": 512
+   }
+  },
+  "PA": {
+   "code": "PA",
+   "name": "Pennsylvania",
+   "type": "flat",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 3.07,
+      "over": 0
+     }
+    ],
+    "married": [
+     {
+      "rate": 3.07,
+      "over": 0
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 0,
+    "married": 0
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "Pennsylvania taxes 401(k) and 403(b) contributions, so they do not lower state taxable income here.",
+    "Pennsylvania local earned income taxes (often 1% to 3.8%) are not included."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09",
+   "taxesRetirementContributions": true
+  },
+  "PR": {
+   "code": "PR",
+   "name": "Puerto Rico",
+   "type": "progressive",
+   "federalIncomeTax": false,
+   "brackets": {
+    "single": [
+     {
+      "rate": 0,
+      "over": 0
+     },
+     {
+      "rate": 7,
+      "over": 9000
+     },
+     {
+      "rate": 14,
+      "over": 25000
+     },
+     {
+      "rate": 25,
+      "over": 41500
+     },
+     {
+      "rate": 33,
+      "over": 61500
+     }
+    ],
+    "married": [
+     {
+      "rate": 0,
+      "over": 0
+     },
+     {
+      "rate": 7,
+      "over": 9000
+     },
+     {
+      "rate": 14,
+      "over": 25000
+     },
+     {
+      "rate": 25,
+      "over": 41500
+     },
+     {
+      "rate": 33,
+      "over": 61500
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 0,
+    "married": 0
+   },
+   "personalExemption": {
+    "single": 3500,
+    "married": 7000
+   },
+   "notes": [
+    "Residents of Puerto Rico generally do not pay federal income tax on Puerto Rico-source income. Turn on \"US-source income\" if you are paid from the mainland US.",
+    "When federal tax applies, Puerto Rico's credit for taxes paid to the US is not calculated, so the estimate may be high.",
+    "The gradual adjustment tax on income over $500,000 and the alternative basic tax are not included.",
+    "Social Security and Medicare still apply in Puerto Rico."
+   ],
+   "source": "https://taxsummaries.pwc.com/puerto-rico/individual/taxes-on-personal-income",
+   "verified": "2026-12-09"
+  },
+  "RI": {
+   "code": "RI",
+   "name": "Rhode Island",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 3.75,
+      "over": 0
+     },
+     {
+      "rate": 4.75,
+      "over": 82050
+     },
+     {
+      "rate": 5.99,
+      "over": 186450
+     }
+    ],
+    "married": [
+     {
+      "rate": 3.75,
+      "over": 0
+     },
+     {
+      "rate": 4.75,
+      "over": 82050
+     },
+     {
+      "rate": 5.99,
+      "over": 186450
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 11200,
+    "married": 22400
+   },
+   "personalExemption": {
+    "single": 5250,
+    "married": 10500
+   },
+   "notes": [
+    "Rhode Island Temporary Disability Insurance payroll deductions are not included."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "SC": {
+   "code": "SC",
+   "name": "South Carolina",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 0,
+      "over": 0
+     },
+     {
+      "rate": 3,
+      "over": 3640
+     },
+     {
+      "rate": 6,
+      "over": 18230
+     }
+    ],
+    "married": [
+     {
+      "rate": 0,
+      "over": 0
+     },
+     {
+      "rate": 3,
+      "over": 3640
+     },
+     {
+      "rate": 6,
+      "over": 18230
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 8350,
+    "married": 16700
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "The table lists a 6% top rate as of January 1, 2026; check for changes during the year."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "SD": {
+   "code": "SD",
+   "name": "South Dakota",
+   "type": "none",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [],
+    "married": []
+   },
+   "standardDeduction": {
+    "single": 0,
+    "married": 0
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "No state income tax on wages."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "TN": {
+   "code": "TN",
+   "name": "Tennessee",
+   "type": "none",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [],
+    "married": []
+   },
+   "standardDeduction": {
+    "single": 0,
+    "married": 0
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "No state income tax on wages."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "TX": {
+   "code": "TX",
+   "name": "Texas",
+   "type": "none",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [],
+    "married": []
+   },
+   "standardDeduction": {
+    "single": 0,
+    "married": 0
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "No state income tax on wages."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "UT": {
+   "code": "UT",
+   "name": "Utah",
+   "type": "flat",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 4.5,
+      "over": 0
+     }
+    ],
+    "married": [
+     {
+      "rate": 4.5,
+      "over": 0
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 0,
+    "married": 0
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "Utah's taxpayer credit is applied in full; it phases out at higher incomes, so tax may be a little higher."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09",
+   "personalCredit": {
+    "single": 966,
+    "married": 1932
+   }
+  },
+  "VT": {
+   "code": "VT",
+   "name": "Vermont",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 3.35,
+      "over": 0
+     },
+     {
+      "rate": 6.6,
+      "over": 49400
+     },
+     {
+      "rate": 7.6,
+      "over": 119700
+     },
+     {
+      "rate": 8.75,
+      "over": 249700
+     }
+    ],
+    "married": [
+     {
+      "rate": 3.35,
+      "over": 0
+     },
+     {
+      "rate": 6.6,
+      "over": 82500
+     },
+     {
+      "rate": 7.6,
+      "over": 199450
+     },
+     {
+      "rate": 8.75,
+      "over": 304000
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 7650,
+    "married": 15300
+   },
+   "personalExemption": {
+    "single": 5300,
+    "married": 10600
+   },
+   "notes": [],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "VA": {
+   "code": "VA",
+   "name": "Virginia",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 2,
+      "over": 0
+     },
+     {
+      "rate": 3,
+      "over": 3000
+     },
+     {
+      "rate": 5,
+      "over": 5000
+     },
+     {
+      "rate": 5.75,
+      "over": 17000
+     }
+    ],
+    "married": [
+     {
+      "rate": 2,
+      "over": 0
+     },
+     {
+      "rate": 3,
+      "over": 3000
+     },
+     {
+      "rate": 5,
+      "over": 5000
+     },
+     {
+      "rate": 5.75,
+      "over": 17000
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 8750,
+    "married": 17500
+   },
+   "personalExemption": {
+    "single": 930,
+    "married": 1860
+   },
+   "notes": [],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "WA": {
+   "code": "WA",
+   "name": "Washington",
+   "type": "none",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [],
+    "married": []
+   },
+   "standardDeduction": {
+    "single": 0,
+    "married": 0
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "No state income tax on wages.",
+    "Washington taxes only large capital gains (7%, 9% above $1M), which this app does not include.",
+    "Washington's paid family leave and long-term care (WA Cares) payroll deductions are not included."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "WV": {
+   "code": "WV",
+   "name": "West Virginia",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 2.22,
+      "over": 0
+     },
+     {
+      "rate": 2.96,
+      "over": 10000
+     },
+     {
+      "rate": 3.33,
+      "over": 25000
+     },
+     {
+      "rate": 4.44,
+      "over": 40000
+     },
+     {
+      "rate": 4.82,
+      "over": 60000
+     }
+    ],
+    "married": [
+     {
+      "rate": 2.22,
+      "over": 0
+     },
+     {
+      "rate": 2.96,
+      "over": 10000
+     },
+     {
+      "rate": 3.33,
+      "over": 25000
+     },
+     {
+      "rate": 4.44,
+      "over": 40000
+     },
+     {
+      "rate": 4.82,
+      "over": 60000
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 0,
+    "married": 0
+   },
+   "personalExemption": {
+    "single": 2000,
+    "married": 4000
+   },
+   "notes": [],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "WI": {
+   "code": "WI",
+   "name": "Wisconsin",
+   "type": "progressive",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [
+     {
+      "rate": 3.5,
+      "over": 0
+     },
+     {
+      "rate": 4.4,
+      "over": 15110
+     },
+     {
+      "rate": 5.3,
+      "over": 51950
+     },
+     {
+      "rate": 7.65,
+      "over": 332720
+     }
+    ],
+    "married": [
+     {
+      "rate": 3.5,
+      "over": 0
+     },
+     {
+      "rate": 4.4,
+      "over": 20150
+     },
+     {
+      "rate": 5.3,
+      "over": 69260
+     },
+     {
+      "rate": 7.65,
+      "over": 443630
+     }
+    ]
+   },
+   "standardDeduction": {
+    "single": 13960,
+    "married": 25840
+   },
+   "personalExemption": {
+    "single": 700,
+    "married": 1400
+   },
+   "notes": [
+    "Wisconsin's standard deduction shrinks as income rises; this app applies the full amount."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  },
+  "WY": {
+   "code": "WY",
+   "name": "Wyoming",
+   "type": "none",
+   "federalIncomeTax": true,
+   "brackets": {
+    "single": [],
+    "married": []
+   },
+   "standardDeduction": {
+    "single": 0,
+    "married": 0
+   },
+   "personalExemption": {
+    "single": 0,
+    "married": 0
+   },
+   "notes": [
+    "No state income tax on wages."
+   ],
+   "source": "https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/",
+   "verified": "2026-12-09"
+  }
+ }
+}

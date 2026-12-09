@@ -1,0 +1,186 @@
+//
+//  Records.swift
+//  BudgetCalculator
+//
+//  What gets saved, and the backup file format. The format is the same JSON the web app
+//  exports (client/src/app/_core/_storage/records.ts), so a backup from either one restores
+//  on the other.
+//
+
+import Foundation
+
+struct SavedSalary: Codable, Identifiable, Hashable, Sendable {
+    var id: String
+    var name: String
+    var inputs: SalaryInputs
+    var createdAt: String
+    var updatedAt: String
+}
+
+struct SavedLoan: Codable, Identifiable, Hashable, Sendable {
+    var id: String
+    var name: String
+    var inputs: LoanInputs
+    var createdAt: String
+    var updatedAt: String
+}
+
+/// Version of the export file and of the record shapes inside it.
+let currentSchemaVersion = 1
+
+struct ExportFile: Codable, Sendable {
+    var app: String = "budget-planner"
+    var schemaVersion: Int = currentSchemaVersion
+    var exportedAt: String
+    var salaries: [SavedSalary]
+    var budgets: [Budget]
+    var loans: [SavedLoan]
+}
+
+enum ImportError: LocalizedError, Equatable {
+    case notJSON, notOurs, tooNew
+
+    var errorDescription: String? {
+        switch self {
+        case .notJSON: "This file is not valid JSON."
+        case .notOurs: "This file is not a Budget Planner export."
+        case .tooNew: "This file was made by a newer version of the app. Update the app and try again."
+        }
+    }
+}
+
+func newId() -> String { UUID().uuidString.lowercased() }
+
+func nowISO() -> String { ISO8601DateFormatter().string(from: Date()) }
+
+// MARK: - Lenient reading
+//
+// Backups may come from an older app version or be edited by hand. Instead of failing the
+// whole import on one odd field, each record is read field by field, with defaults for
+// anything missing — the same approach as `cleanSalary` and friends on the web.
+
+private typealias JSON = [String: Any]
+
+private func str(_ v: Any?, _ fallback: String = "") -> String { (v as? String) ?? fallback }
+private func num(_ v: Any?, _ fallback: Double = 0) -> Double {
+    guard let n = v as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return fallback }
+    let d = n.doubleValue
+    return d.isFinite ? d : fallback
+}
+private func bool(_ v: Any?, _ fallback: Bool) -> Bool {
+    guard let n = v as? NSNumber, CFGetTypeID(n) == CFBooleanGetTypeID() else { return fallback }
+    return n.boolValue
+}
+private func nonEmpty(_ s: String, _ fallback: () -> String) -> String { s.isEmpty ? fallback() : s }
+
+private func deduction(_ v: Any?, _ fallback: DeductionAmount) -> DeductionAmount {
+    guard let o = v as? JSON else { return fallback }
+    return DeductionAmount(mode: DeductionAmount.Mode(rawValue: str(o["mode"])) ?? fallback.mode,
+                           value: num(o["value"], fallback.value))
+}
+
+func cleanSalaryInputs(_ value: Any?, tax: TaxYearData) -> SalaryInputs {
+    var i = SalaryInputs()
+    guard let o = value as? JSON else { return i }
+    i.payType = SalaryInputs.PayType(rawValue: str(o["payType"])) ?? i.payType
+    i.annualSalary = num(o["annualSalary"], i.annualSalary)
+    i.hourlyRate = num(o["hourlyRate"], i.hourlyRate)
+    i.hoursPerWeek = num(o["hoursPerWeek"], i.hoursPerWeek)
+    i.overtimeHoursPerWeek = num(o["overtimeHoursPerWeek"], i.overtimeHoursPerWeek)
+    i.overtimeMultiplier = num(o["overtimeMultiplier"], i.overtimeMultiplier)
+    i.payFrequency = Frequency(rawValue: str(o["payFrequency"])) ?? i.payFrequency
+    i.filingStatus = FilingStatus(rawValue: str(o["filingStatus"])) ?? i.filingStatus
+    i.state = tax.normalizeStateCode(str(o["state"], i.state)) ?? i.state
+    i.usSourceIncome = bool(o["usSourceIncome"], i.usSourceIncome)
+    i.medical = deduction(o["medical"], i.medical)
+    i.dentalVision = deduction(o["dentalVision"], i.dentalVision)
+    i.retirement = deduction(o["retirement"], i.retirement)
+    i.roth = deduction(o["roth"], i.roth)
+    i.other = deduction(o["other"], i.other)
+    i.otherLabel = str(o["otherLabel"], i.otherLabel)
+    return i
+}
+
+func cleanLoanInputs(_ value: Any?) -> LoanInputs {
+    var i = LoanInputs()
+    guard let o = value as? JSON else { return i }
+    i.price = num(o["price"])
+    i.downPayment = deduction(o["downPayment"], i.downPayment)
+    i.loanAmount = num(o["loanAmount"])
+    i.apr = num(o["apr"])
+    i.term = num(o["term"], i.term)
+    i.termUnit = LoanInputs.TermUnit(rawValue: str(o["termUnit"])) ?? i.termUnit
+    i.startDate = str(o["startDate"])
+    i.extraMonthly = num(o["extraMonthly"])
+    i.propertyTaxYearly = num(o["propertyTaxYearly"])
+    i.insuranceYearly = num(o["insuranceYearly"])
+    i.pmiRate = num(o["pmiRate"])
+    i.hoaMonthly = num(o["hoaMonthly"])
+    return i
+}
+
+private func cleanItem(_ value: Any?) -> BudgetItem? {
+    guard let o = value as? JSON else { return nil }
+    let due = Int(num(o["dueDay"]).rounded())
+    return BudgetItem(
+        id: nonEmpty(str(o["id"]), newId),
+        name: str(o["name"], "Item"),
+        amount: max(0, num(o["amount"])),
+        frequency: Frequency(rawValue: str(o["frequency"])) ?? .monthly,
+        category: nonEmpty(str(o["category"]), { "Other" }),
+        dueDay: (1...31).contains(due) ? due : nil,
+        included: bool(o["included"], true))
+}
+
+private func cleanGoal(_ value: Any?) -> SavingsGoal? {
+    guard let o = value as? JSON else { return nil }
+    let date = str(o["targetDate"])
+    return SavingsGoal(
+        id: nonEmpty(str(o["id"]), newId),
+        name: str(o["name"], "Goal"),
+        target: max(0, num(o["target"])),
+        saved: max(0, num(o["saved"])),
+        targetDate: CalendarDay.isValid(date) ? date : CalendarDay.iso(Date()),
+        included: bool(o["included"], true))
+}
+
+private func cleanBudget(_ value: Any?) -> Budget? {
+    guard let o = value as? JSON, !str(o["salaryId"]).isEmpty else { return nil }
+    let payday = str(o["nextPayday"])
+    return Budget(
+        id: nonEmpty(str(o["id"]), newId),
+        salaryId: str(o["salaryId"]),
+        name: str(o["name"], "Budget"),
+        items: ((o["items"] as? [Any]) ?? []).compactMap(cleanItem),
+        goals: ((o["goals"] as? [Any]) ?? []).compactMap(cleanGoal),
+        customCategories: ((o["customCategories"] as? [Any]) ?? []).compactMap { $0 as? String },
+        nextPayday: CalendarDay.isValid(payday) ? payday : nil,
+        createdAt: nonEmpty(str(o["createdAt"]), nowISO),
+        updatedAt: nonEmpty(str(o["updatedAt"]), nowISO))
+}
+
+/// Reads an export file. Throws a readable error if it is not one of ours.
+func parseExport(_ data: Data, tax: TaxYearData) throws -> ExportFile {
+    guard let raw = try? JSONSerialization.jsonObject(with: data) else { throw ImportError.notJSON }
+    guard let o = raw as? JSON, str(o["app"]) == "budget-planner" else { throw ImportError.notOurs }
+    guard num(o["schemaVersion"]) <= Double(currentSchemaVersion) else { throw ImportError.tooNew }
+
+    let salaries: [SavedSalary] = ((o["salaries"] as? [Any]) ?? []).compactMap { v in
+        guard let s = v as? JSON else { return nil }
+        return SavedSalary(id: nonEmpty(str(s["id"]), newId), name: str(s["name"], "Salary"),
+                           inputs: cleanSalaryInputs(s["inputs"], tax: tax),
+                           createdAt: nonEmpty(str(s["createdAt"]), nowISO), updatedAt: nonEmpty(str(s["updatedAt"]), nowISO))
+    }
+    let salaryIds = Set(salaries.map(\.id))
+    let loans: [SavedLoan] = ((o["loans"] as? [Any]) ?? []).compactMap { v in
+        guard let l = v as? JSON else { return nil }
+        return SavedLoan(id: nonEmpty(str(l["id"]), newId), name: str(l["name"], "Loan"),
+                         inputs: cleanLoanInputs(l["inputs"]),
+                         createdAt: nonEmpty(str(l["createdAt"]), nowISO), updatedAt: nonEmpty(str(l["updatedAt"]), nowISO))
+    }
+    return ExportFile(
+        exportedAt: str(o["exportedAt"]),
+        salaries: salaries,
+        budgets: ((o["budgets"] as? [Any]) ?? []).compactMap(cleanBudget).filter { salaryIds.contains($0.salaryId) },
+        loans: loans)
+}

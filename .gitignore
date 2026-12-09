@@ -13,3 +13,8 @@ client/certs/
 
 # Leftovers from the retired .NET API (build output, local database)
 /api/
+
+# Swift package build output
+IOS_APP/BudgetCoreTests/.build/
+.swiftpm/
+xcuserdata/
