@@ -1,0 +1,36 @@
+name: Feature request
+description: Suggest something new or a change to how something works.
+labels: [enhancement]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Suggestions are welcome. I read every one, but I can't promise to build them all, and I'll say why when I close one.
+              **Please don't paste your real financial details.** Issues are public.
+    - type: dropdown
+      id: platform
+      attributes:
+          label: Which app is this for?
+          options:
+              - Web app
+              - iOS app
+              - Both
+      validations:
+          required: true
+    - type: textarea
+      id: problem
+      attributes:
+          label: What are you trying to do?
+          description: The problem or situation matters more than the solution. It helps find the simplest fix.
+          placeholder: "I'm paid twice a month but my rent is due on the 3rd, and..."
+      validations:
+          required: true
+    - type: textarea
+      id: idea
+      attributes:
+          label: How do you picture it working?
+    - type: textarea
+      id: other
+      attributes:
+          label: Anything else?
+          description: Other apps that do this well, screenshots, links.

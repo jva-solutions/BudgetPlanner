@@ -1,0 +1,35 @@
+# Adds an "ios", "web" or "both" label from the platform question in the issue forms.
+# Runs on GitHub's servers with permission to edit issues only. It never checks out or runs code
+# from the repository, and the issue text is only compared as a string, so it is safe on a public repo.
+name: Issues - Label platform
+
+on:
+    issues:
+        types: [opened, edited]
+
+permissions:
+    issues: write
+
+jobs:
+    label:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/github-script@v8
+              with:
+                  script: |
+                      const body = context.payload.issue.body ?? '';
+                      const match = body.match(/### (?:Where did it happen\?|Which app is this for\?)\s+(Web app|iOS app|Both)/);
+                      if (!match) {
+                          return;
+                      }
+                      const wanted = { 'Web app': 'web', 'iOS app': 'ios', 'Both': 'both' }[match[1]];
+                      const all = ['web', 'ios', 'both'];
+                      const issue_number = context.payload.issue.number;
+                      const current = context.payload.issue.labels.map(l => l.name);
+                      // Labels that don't exist yet are created by GitHub when first added.
+                      for (const name of all.filter(n => n !== wanted && current.includes(n))) {
+                          await github.rest.issues.removeLabel({ ...context.repo, issue_number, name });
+                      }
+                      if (!current.includes(wanted)) {
+                          await github.rest.issues.addLabels({ ...context.repo, issue_number, labels: [wanted] });
+                      }

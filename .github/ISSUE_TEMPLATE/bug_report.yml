@@ -1,0 +1,39 @@
+name: Bug report
+description: Something is wrong or a number looks off.
+labels: [bug]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Thanks for taking the time to report this.
+              **Please don't paste your real salary, budget or loan details.** Issues are public. Round numbers that show the problem are perfect.
+    - type: dropdown
+      id: platform
+      attributes:
+          label: Where did it happen?
+          options:
+              - Web app
+              - iOS app
+              - Both
+      validations:
+          required: true
+    - type: textarea
+      id: what
+      attributes:
+          label: What happened, and what did you expect?
+          placeholder: "Take-home for $60,000 in Ohio, paid every two weeks, shows $X. I expected about $Y because..."
+      validations:
+          required: true
+    - type: textarea
+      id: steps
+      attributes:
+          label: Steps to reproduce
+          placeholder: |
+              1. Go to Salary
+              2. Enter...
+              3. See...
+    - type: input
+      id: version
+      attributes:
+          label: Browser or iOS version and device
+          placeholder: "Safari on iPhone 16, iOS 27.1"
