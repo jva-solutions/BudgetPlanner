@@ -2,7 +2,7 @@
 
 > **How this was built:** BudgetPlanner is my own idea. I designed it and built the first version myself. To get it deployed on GitHub and to build the iOS app, I used Claude.
 >
-> **Why I built it:** The reason I built this application was that I found myself going back and forth between the ADP salary calculator and different Excel budget templates to create a budget plan that fits my needs. Additionally, I like to play with amortization tables to see how much certain purchases or loans could affect me paycheck to paycheck. At the end of the day, I know applications like mine might already exist (in their own way), but I like the idea of how my version of budgeting looks. I decided to share it so maybe someone may find my vision of organizing budgets helpful. I hope you find my application helpful.
+> **Why I built it:** The reason I built this application was that I found myself going back and forth between the ADP salary calculator and different Excel budget templates to create a budget plan that fits my needs. Additionally, I like to play with amortization tables to see how much certain purchases or loans could affect my paycheck. At the end of the day, I know applications like mine might already exist (in their own way), but I like the idea of how my version of budgeting looks. I decided to share it so maybe someone may find my vision of organizing budgets helpful. I hope you find my application helpful.
 
 A budgeting app that starts from your paycheck. Work out your take-home pay once (hourly or salary), add your bills, and see each one as money set aside from the paycheck that has to cover it, so you know what's left before payday. Includes a loan calculator that shows what a payment does to your budget.
 
