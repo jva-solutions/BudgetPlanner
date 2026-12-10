@@ -21,6 +21,36 @@ test('number fields select their value on focus, so typing replaces the 0', asyn
     await expect(salary).toHaveValue('60000');
 });
 
+// Issue #2: Cancel in the name dialog used to save anyway.
+test('cancel in the name dialog saves nothing', async ({ page }) => {
+    const cancel = async () => {
+        const dialog = page.getByRole('dialog');
+        await dialog.getByRole('button', { name: 'Cancel' }).click();
+        await expect(dialog).toHaveCount(0);
+    };
+
+    await page.goto('/salary-calculator');
+    await fill(page, 'Yearly salary', 60000);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await cancel();
+    await page.reload();
+    await expect(page.getByText('Nothing saved yet.')).toBeVisible();
+
+    await saveSalary(page, 'Main job', 60000, 'Florida');
+    await page.goto('/budget-calculator');
+    await page.getByRole('button', { name: 'Create a budget' }).click();
+    await cancel();
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Create a budget' })).toBeVisible();
+
+    await page.goto('/amortization-calculator');
+    await fill(page, 'Loan amount', 12000);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await cancel();
+    await page.reload();
+    await expect(page.getByText('Nothing saved yet.')).toBeVisible();
+});
+
 test('salary: hourly pay with overtime, Puerto Rico toggle', async ({ page }) => {
     await page.goto('/salary-calculator');
     await choose(page, "How you're paid", 'Hourly');
