@@ -11,6 +11,16 @@ test('salary: $60,000 in Florida paid every two weeks', async ({ page }) => {
     await expect(page.getByRole('row', { name: /Federal income tax/ })).toContainText('$5,020.00');
 });
 
+test('number fields select their value on focus, so typing replaces the 0', async ({ page }) => {
+    await page.goto('/salary-calculator');
+    const salary = page.getByRole('spinbutton', { name: 'Yearly salary' });
+    await salary.click();
+    // The 0 is selected right after the tap, so the first key replaces it.
+    await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe('0');
+    await page.keyboard.type('60000');
+    await expect(salary).toHaveValue('60000');
+});
+
 test('salary: hourly pay with overtime, Puerto Rico toggle', async ({ page }) => {
     await page.goto('/salary-calculator');
     await choose(page, "How you're paid", 'Hourly');

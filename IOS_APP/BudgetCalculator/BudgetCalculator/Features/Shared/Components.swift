@@ -13,6 +13,7 @@ struct NumberField: View {
     @Binding var value: Double
     var prefix: String? = nil
     var suffix: String? = nil
+    @FocusState private var focused: Bool
 
     var body: some View {
         LabeledContent(label) {
@@ -22,6 +23,15 @@ struct NumberField: View {
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .frame(minWidth: 70)
+                    .focused($focused)
+                    // Fields start at 0. Selecting the value on focus means typing replaces it,
+                    // instead of having to move the cursor past the 0 and delete it.
+                    .onChange(of: focused) { _, isFocused in
+                        guard isFocused else { return }
+                        DispatchQueue.main.async {
+                            UIApplication.shared.sendAction(#selector(UIResponder.selectAll(_:)), to: nil, from: nil, for: nil)
+                        }
+                    }
                 if let suffix { Text(suffix).foregroundStyle(.secondary) }
             }
         }
