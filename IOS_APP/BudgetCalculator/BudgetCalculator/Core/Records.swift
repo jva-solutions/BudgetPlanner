@@ -88,7 +88,8 @@ nonisolated func cleanSalaryInputs(_ value: Any?, tax: TaxYearData) -> SalaryInp
     i.hoursPerWeek = num(o["hoursPerWeek"], i.hoursPerWeek)
     i.overtimeHoursPerWeek = num(o["overtimeHoursPerWeek"], i.overtimeHoursPerWeek)
     i.overtimeMultiplier = num(o["overtimeMultiplier"], i.overtimeMultiplier)
-    i.payFrequency = Frequency(rawValue: str(o["payFrequency"])) ?? i.payFrequency
+    // Bills can be quarterly or twice a year, but a paycheck can't, so those are not accepted here.
+    i.payFrequency = Frequency(rawValue: str(o["payFrequency"])).flatMap { Frequency.payFrequencies.contains($0) ? $0 : nil } ?? i.payFrequency
     i.filingStatus = FilingStatus(rawValue: str(o["filingStatus"])) ?? i.filingStatus
     i.state = tax.normalizeStateCode(str(o["state"], i.state)) ?? i.state
     i.usSourceIncome = bool(o["usSourceIncome"], i.usSourceIncome)

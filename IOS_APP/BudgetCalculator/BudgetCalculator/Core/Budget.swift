@@ -104,9 +104,11 @@ nonisolated func planGoal(_ goal: SavingsGoal, today: Date, payFrequency: Freque
     let target = CalendarDay.date(goal.targetDate) ?? today
     let left = paychecksUntil(target, today: today, payFrequency: payFrequency)
     let perPaycheck = remaining / Double(left)
+    // Compared with the start of today, so a goal due today is not already late.
+    let t = CalendarDay.parts(today)
     return GoalPlan(goal: goal, remaining: remaining, paychecksLeft: left, perPaycheck: perPaycheck,
                     monthly: perPaycheck * payFrequency.periodsPerYear / 12,
-                    overdue: target < today && remaining > 0)
+                    overdue: target < CalendarDay.make(t.year, t.month, t.day) && remaining > 0)
 }
 
 nonisolated func summarizeBudget(items: [BudgetItem], goals: [SavingsGoal], netYearly: Double, payFrequency: Frequency,
@@ -309,13 +311,15 @@ nonisolated func planPaychecks(items: [BudgetItem], firstPayday: Date, payFreque
 }
 
 /// Months in the next `months` months that have an extra paycheck (3 every-two-weeks or 5 weekly).
+/// The first month counts its paydays before `firstPayday` too, so its extra paycheck is not missed.
 nonisolated func extraPaycheckMonths(firstPayday: Date, payFrequency: Frequency, months: Int = 12) -> [(month: Date, paychecks: Int)] {
     guard payFrequency == .weekly || payFrequency == .biWeekly else { return [] }
     let normal = payFrequency == .weekly ? 4 : 2
     let first = CalendarDay.parts(firstPayday)
     let until = CalendarDay.make(first.year, first.month + months, 0)
     var counts: [(month: Date, paychecks: Int)] = []
-    for d in paydays(from: firstPayday, payFrequency: payFrequency, until: until) {
+    for d in paydaysBetween(anchor: firstPayday, payFrequency: payFrequency,
+                            from: CalendarDay.make(first.year, first.month, 1), until: until) {
         let p = CalendarDay.parts(d)
         let month = CalendarDay.make(p.year, p.month, 1)
         if counts.last?.month == month {

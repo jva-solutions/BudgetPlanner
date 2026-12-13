@@ -166,6 +166,27 @@ struct BudgetTests {
         #expect(extraPaycheckMonths(firstPayday: day("2027-01-01"), payFrequency: .biWeekly).map { CalendarDay.iso($0.month) }
                 == ["2027-01-01", "2027-07-01", "2027-12-01"])
     }
+
+    @Test func extraPaycheckCountsEarlierPaydaysInFirstMonth() {
+        // Paid Jan 1, 15 and 29; the next payday is the 15th, but January still has three.
+        #expect(extraPaycheckMonths(firstPayday: day("2027-01-15"), payFrequency: .biWeekly).map { "\(CalendarDay.iso($0.month)) \($0.paychecks)" }
+                == ["2027-01-01 3", "2027-07-01 3", "2027-12-01 3"])
+    }
+
+    @Test func goalDueTodayIsNotOverdue() {
+        let evening = CalendarDay.calendar.date(byAdding: .hour, value: 18, to: day("2027-03-10"))!
+        let p = planGoal(SavingsGoal(id: "g", name: "Today", target: 100, saved: 0, targetDate: "2027-03-10", included: true),
+                         today: evening, payFrequency: .biWeekly)
+        #expect(!p.overdue)
+    }
+
+    @Test func roundsLikeTheWeb() {
+        // Math.round((v + Number.EPSILON) * 100) / 100 in the web app.
+        #expect(round2(1.005) == 1.01)
+        #expect(round2(0.145) == 0.15)
+        #expect(round2(2.675) == 2.68)
+        #expect(round2(-0.005) == 0)
+    }
 }
 
 @Suite("Backups")
@@ -208,6 +229,17 @@ struct BackupTests {
                               budgets: [], loans: [])
         let back = try parseExport(JSONEncoder().encode(file), tax: Shared.tax2026)
         #expect(back.salaries.first?.inputs == inputs)
+    }
+
+    @Test func replacesUnknownOptionsWithDefaults() throws {
+        let json = """
+        {"app":"budget-planner","schemaVersion":1,
+         "salaries":[{"id":"a","name":"Odd","inputs":{"annualSalary":50000,"payFrequency":"Quarterly","filingStatus":"married"}}],
+         "budgets":[],"loans":[]}
+        """
+        let inputs = try parseExport(Data(json.utf8), tax: Shared.tax2026).salaries[0].inputs
+        #expect(inputs.payFrequency == .biWeekly)
+        #expect(inputs.filingStatus == .single)
     }
 
     @Test func rejectsOtherFiles() {

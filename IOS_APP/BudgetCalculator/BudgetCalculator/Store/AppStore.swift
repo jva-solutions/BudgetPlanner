@@ -22,6 +22,9 @@ final class AppStore {
     var storageError: String?
 
     private let fileURL: URL
+    /// Set when the saved file exists but could not be read or copied aside. Saving would then
+    /// overwrite the user's data with an empty list, so saves are refused until the next launch.
+    private var savesBlocked = false
 
     init(fileURL: URL? = nil) {
         let url = Bundle.main.url(forResource: "tax-2026", withExtension: "json")!
@@ -187,11 +190,20 @@ final class AppStore {
             budgets = file.budgets
             loans = file.loans
         } catch {
-            storageError = "Saved data could not be read: \(error.localizedDescription)"
+            // Keep the unreadable file before anything is saved over it.
+            let kept = fileURL.deletingLastPathComponent()
+                .appending(path: "budget-planner-unreadable-\(Int(Date().timeIntervalSince1970)).json")
+            if (try? FileManager.default.copyItem(at: fileURL, to: kept)) != nil {
+                storageError = "Saved data could not be read: \(error.localizedDescription). A copy was kept as \(kept.lastPathComponent)."
+            } else {
+                savesBlocked = true
+                storageError = "Saved data could not be read: \(error.localizedDescription). Changes won't be saved until the app is reopened, so nothing is overwritten."
+            }
         }
     }
 
     private func save() {
+        guard !savesBlocked else { return }
         do {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             // `.completeFileProtection`: the file is encrypted whenever the phone is locked.

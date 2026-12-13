@@ -9,8 +9,8 @@ export interface ConfirmDialogData {
 }
 
 /**
- * Generic yes/no prompt. Closes with `true` only when the confirm button is pressed - a cancel,
- * a backdrop click or Escape all resolve to undefined, which callers treat as "do nothing".
+ * Generic yes/no prompt. Closes with `true` only when the confirm button is pressed - Cancel
+ * closes with `false`, a backdrop click or Escape with undefined; callers treat both as "do nothing".
  */
 @Component({
     standalone: true,

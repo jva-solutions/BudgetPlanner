@@ -7,6 +7,7 @@ import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { AppDataService } from '../_core/_services/appData.service';
 import { downloadFile } from '../_shared/download';
+import { toIsoDate } from '../_core/_calc/budget';
 import { COUNTER_ENDPOINT } from '../_core/counter';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../_shared/dialogs/confirm-dialog/confirm-dialog.component';
 
@@ -24,7 +25,7 @@ export class DataComponent {
     message = signal<{ text: string; error: boolean } | null>(null);
 
     exportJson() {
-        const date = new Date().toISOString().slice(0, 10);
+        const date = toIsoDate(new Date());
         downloadFile(`budget-planner-backup-${date}.json`, JSON.stringify(this.data.exportData(), null, 2), 'application/json');
     }
 

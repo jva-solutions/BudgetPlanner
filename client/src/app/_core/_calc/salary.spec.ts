@@ -118,6 +118,13 @@ describe('calculateSalary (2026)', () => {
         expect(r.retirement).toBe(2000);
     });
 
+    it('takes after-tax deductions only from what is left after tax', () => {
+        const r = calculateSalary(inputs({ annualSalary: 50000, state: 'FL', roth: { mode: 'percent', value: 100 }, other: { mode: 'amount', value: 500 } }), TAX_2026);
+        expect(r.roth).toBeCloseTo(50000 - r.totalTax, 6);
+        expect(r.other).toBe(0);
+        expect(r.netYearly).toBeCloseTo(0, 6);
+    });
+
     it('handles zero pay', () => {
         const r = calculateSalary(inputs({ annualSalary: 0, state: 'NY' }), TAX_2026);
         expect(r.netYearly).toBe(0);

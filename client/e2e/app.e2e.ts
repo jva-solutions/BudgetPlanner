@@ -21,6 +21,15 @@ test('number fields select their value on focus, so typing replaces the 0', asyn
     await expect(salary).toHaveValue('60000');
 });
 
+test('skip to content stays on the page and focuses the main content', async ({ page }) => {
+    await page.goto('/salary-calculator');
+    await page.getByRole('link', { name: 'Skip to content' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/salary-calculator$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Salary calculator');
+    await expect(page.locator('#main')).toBeFocused();
+});
+
 // Issue #2: Cancel in the name dialog used to save anyway.
 test('cancel in the name dialog saves nothing', async ({ page }) => {
     const cancel = async () => {

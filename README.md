@@ -52,7 +52,7 @@ cd IOS_APP/BudgetCoreTests && swift test                   # math tests, no simu
 
 Pushing to `main` runs the tests and publishes the site to GitHub Pages (`.github/workflows/pages.yml`). One-time setup: **Settings → Pages → Source: GitHub Actions**.
 
-Optional: to count visits without cookies, set `COUNTER_ENDPOINT` in `client/src/app/_core/counter.ts` to a GoatCounter URL. It is off by default.
+Optional: to count visits without cookies, add a repository variable `GOATCOUNTER_ENDPOINT` (**Settings → Secrets and variables → Actions → Variables**) set to your GoatCounter URL, e.g. `https://<your-code>.goatcounter.com/count`. The Pages build fills it into `client/src/app/_core/counter.ts`; the file itself stays empty, so local runs, tests and forks never count. Without the variable the counter is off.
 
 ## Updating tax tables (once a year)
 

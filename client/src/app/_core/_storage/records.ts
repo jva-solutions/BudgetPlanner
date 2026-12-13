@@ -1,8 +1,8 @@
-import { Budget, BudgetItem, SavingsGoal } from '../_calc/budget';
+import { Budget, BudgetItem, SavingsGoal, toIsoDate } from '../_calc/budget';
 import { DEFAULT_LOAN_INPUTS, LoanInputs } from '../_calc/amortization';
-import { DEFAULT_SALARY_INPUTS, SalaryInputs } from '../_calc/salary';
-import { normalizeStateCode, TaxYearData } from '../_calc/taxData';
-import { Frequency, PERIODS_PER_YEAR } from '../_calc/frequencies';
+import { DeductionAmount, DEFAULT_SALARY_INPUTS, SalaryInputs } from '../_calc/salary';
+import { FILING_STATUS_LABELS, normalizeStateCode, TaxYearData } from '../_calc/taxData';
+import { Frequency, PAY_FREQUENCIES, PERIODS_PER_YEAR } from '../_calc/frequencies';
 
 export interface SavedSalary {
     id: string;
@@ -74,11 +74,27 @@ function mergeDefaults<T extends object>(defaults: T, value: unknown): T {
     return out;
 }
 
+/** `value` if it is one of `allowed`, else `fallback`. `mergeDefaults` only checks the type, not the option. */
+const oneOf = <T>(value: T, allowed: readonly T[], fallback: T): T => allowed.includes(value) ? value : fallback;
+
+const DEDUCTION_MODES: DeductionAmount['mode'][] = ['percent', 'amount'];
+
+function cleanDeduction(amount: DeductionAmount, fallback: DeductionAmount): DeductionAmount {
+    return { ...amount, mode: oneOf(amount.mode, DEDUCTION_MODES, fallback.mode) };
+}
+
 export function cleanSalary(value: unknown, tax: TaxYearData): SavedSalary | null {
     if (!isObject(value)) {
         return null;
     }
-    const inputs = mergeDefaults(DEFAULT_SALARY_INPUTS, value['inputs']);
+    const d = DEFAULT_SALARY_INPUTS;
+    const inputs = mergeDefaults(d, value['inputs']);
+    inputs.payType = oneOf(inputs.payType, ['salary', 'hourly'], d.payType);
+    inputs.payFrequency = oneOf(inputs.payFrequency, PAY_FREQUENCIES, d.payFrequency);
+    inputs.filingStatus = oneOf(inputs.filingStatus, Object.keys(FILING_STATUS_LABELS) as SalaryInputs['filingStatus'][], d.filingStatus);
+    for (const key of ['medical', 'dentalVision', 'retirement', 'roth', 'other'] as const) {
+        inputs[key] = cleanDeduction(inputs[key], d[key]);
+    }
     inputs.state = normalizeStateCode(inputs.state, tax) ?? DEFAULT_SALARY_INPUTS.state;
     inputs.nextPayday = ISO_DATE.test(inputs.nextPayday) ? inputs.nextPayday : '';
     return {
@@ -94,10 +110,13 @@ export function cleanLoan(value: unknown): SavedLoan | null {
     if (!isObject(value)) {
         return null;
     }
+    const inputs = mergeDefaults(DEFAULT_LOAN_INPUTS, value['inputs']);
+    inputs.termUnit = oneOf(inputs.termUnit, ['years', 'months'], DEFAULT_LOAN_INPUTS.termUnit);
+    inputs.downPayment = cleanDeduction(inputs.downPayment, DEFAULT_LOAN_INPUTS.downPayment);
     return {
         id: str(value['id']) || newId(),
         name: str(value['name'], 'Loan'),
-        inputs: mergeDefaults(DEFAULT_LOAN_INPUTS, value['inputs']),
+        inputs,
         createdAt: str(value['createdAt']) || now(),
         updatedAt: str(value['updatedAt']) || now(),
     };
@@ -114,7 +133,7 @@ function cleanItem(value: unknown): BudgetItem | null {
         id: str(value['id']) || newId(),
         name: str(value['name'], 'Item'),
         amount: Math.max(0, num(value['amount'])),
-        frequency: frequency in PERIODS_PER_YEAR ? frequency : 'Monthly',
+        frequency: Object.hasOwn(PERIODS_PER_YEAR, frequency) ? frequency : 'Monthly',
         category: str(value['category'], 'Other') || 'Other',
         dueDay: dueDay >= 1 && dueDay <= 31 ? Math.round(dueDay) : null,
         paycheck: !(dueDay >= 1 && dueDay <= 31) && [1, 2, 3, 4, -1].includes(paycheck) ? paycheck : null,
@@ -131,7 +150,7 @@ function cleanGoal(value: unknown): SavingsGoal | null {
         name: str(value['name'], 'Goal'),
         target: Math.max(0, num(value['target'])),
         saved: Math.max(0, num(value['saved'])),
-        targetDate: str(value['targetDate']).match(/^\d{4}-\d{2}-\d{2}$/) ? value['targetDate'] : new Date().toISOString().slice(0, 10),
+        targetDate: str(value['targetDate']).match(/^\d{4}-\d{2}-\d{2}$/) ? value['targetDate'] : toIsoDate(new Date()),
         included: value['included'] !== false,
     };
 }

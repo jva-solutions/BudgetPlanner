@@ -1,8 +1,11 @@
 /**
  * Optional, cookie-free visit counter using GoatCounter (https://www.goatcounter.com).
- * Off while empty. To turn it on, create a free GoatCounter site and set this to
- * 'https://<your-code>.goatcounter.com/count'. It records page views only: no cookies,
- * no personal data, and never any numbers you type into the app.
+ * Off while empty. It records page views only: no cookies, no personal data, and never any
+ * numbers you type into the app.
+ *
+ * Left empty in the repository on purpose, so local builds, tests and forks never count. The
+ * Pages workflow fills it in from the `GOATCOUNTER_ENDPOINT` repository variable
+ * ('https://<your-code>.goatcounter.com/count') just before the production build.
  */
 export const COUNTER_ENDPOINT = '';
 

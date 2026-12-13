@@ -48,9 +48,12 @@ nonisolated enum Frequency: String, Codable, CaseIterable, Identifiable, Sendabl
     static let payFrequencies: [Frequency] = [.weekly, .biWeekly, .semiMonthly, .monthly, .annually]
 }
 
-/// Rounds to cents the same way the web app does (half away from zero).
+/// Rounds to cents exactly like the web's `Math.round((value + Number.EPSILON) * 100) / 100`:
+/// the same tiny nudge up, then halves round toward +infinity, as `Math.round` does.
 nonisolated func round2(_ value: Double) -> Double {
-    (value * 100).rounded(.toNearestOrAwayFromZero) / 100
+    let x = (value + Double.ulpOfOne) * 100
+    let down = x.rounded(.down)
+    return (x - down >= 0.5 ? down + 1 : down) / 100
 }
 
 // MARK: - Calendar dates

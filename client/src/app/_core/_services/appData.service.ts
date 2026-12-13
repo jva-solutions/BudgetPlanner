@@ -75,8 +75,10 @@ export class AppDataService {
             return;
         }
         const record: SavedSalary = { ...current, ...structuredClone(changes), updatedAt: now() };
-        await this.backend.put('salaries', record);
+        // The list is updated before the write, so a second change made while this one is still
+        // saving starts from it instead of from the old record (which would undo this change).
         this.salaries.update(list => byUpdated(list.map(s => s.id === id ? record : s)));
+        await this.backend.put('salaries', record);
     }
 
     async duplicateSalary(id: string): Promise<SavedSalary | null> {
@@ -118,8 +120,9 @@ export class AppDataService {
 
     async saveBudget(budget: Budget): Promise<void> {
         const record = { ...structuredClone(budget), updatedAt: now() };
-        await this.backend.put('budgets', record);
+        // Updated before the write for the same reason as in `updateSalary`.
         this.budgets.update(list => byUpdated(list.map(b => b.id === record.id ? record : b)));
+        await this.backend.put('budgets', record);
     }
 
     async updateBudget(id: string, change: (budget: Budget) => void): Promise<void> {
@@ -182,8 +185,9 @@ export class AppDataService {
             return;
         }
         const record: SavedLoan = { ...current, ...structuredClone(changes), updatedAt: now() };
-        await this.backend.put('loans', record);
+        // Updated before the write for the same reason as in `updateSalary`.
         this.loans.update(list => byUpdated(list.map(l => l.id === id ? record : l)));
+        await this.backend.put('loans', record);
     }
 
     async deleteLoan(id: string): Promise<void> {

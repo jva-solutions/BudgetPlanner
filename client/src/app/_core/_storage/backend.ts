@@ -11,7 +11,11 @@ export interface StorageBackend {
     clear(store: StoreName): Promise<void>;
 }
 
-/** Used by tests, and as a fallback when the browser blocks IndexedDB (some private modes). */
+/**
+ * Used by tests, and when the browser has no IndexedDB at all. A browser that has IndexedDB but
+ * blocks it (some private modes) still gets `IndexedDbBackend`; its failed loads show the
+ * storage error in `AppDataService` rather than silently keeping data in memory.
+ */
 export class MemoryBackend implements StorageBackend {
     private data = new Map<StoreName, Map<string, unknown>>(STORE_NAMES.map(s => [s, new Map()]));
 

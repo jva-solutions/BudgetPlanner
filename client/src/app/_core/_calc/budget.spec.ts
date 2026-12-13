@@ -41,6 +41,12 @@ describe('budget summary', () => {
         expect(late.overdue).toBe(true);
         expect(late.perPaycheck).toBe(400);
     });
+
+    it('does not call a goal due today overdue', () => {
+        const plan = planGoal({ id: 'g', name: 'Today', target: 100, saved: 0, targetDate: '2027-03-10', included: true },
+            new Date(2027, 2, 10, 18, 30), 'BiWeekly');
+        expect(plan.overdue).toBe(false);
+    });
 });
 
 describe('paycheck planning', () => {
@@ -70,6 +76,12 @@ describe('paycheck planning', () => {
         const months = extraPaycheckMonths(new Date(2027, 0, 1), 'BiWeekly', 12);
         expect(months.map(m => toIsoDate(m.month))).toEqual(['2027-01-01', '2027-07-01', '2027-12-01']);
         expect(extraPaycheckMonths(new Date(2027, 0, 1), 'Monthly')).toEqual([]);
+    });
+
+    it('counts paydays earlier in the first month when finding extra paychecks', () => {
+        // Paid Jan 1, 15 and 29; the next payday is the 15th, but January still has three.
+        const months = extraPaycheckMonths(new Date(2027, 0, 15), 'BiWeekly', 12);
+        expect(months.map(m => `${toIsoDate(m.month)} ${m.paychecks}`)).toEqual(['2027-01-01 3', '2027-07-01 3', '2027-12-01 3']);
     });
 
     it('works out twice-a-month paydays from the date entered', () => {

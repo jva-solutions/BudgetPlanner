@@ -1,7 +1,0 @@
-**/bin/
-**/obj/
-**/node_modules/
-client/dist/
-client/.angular/
-client/certs/
-docker/*.env

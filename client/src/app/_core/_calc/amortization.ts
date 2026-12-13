@@ -1,4 +1,5 @@
 import { round2 } from './frequencies';
+import { toIsoDate } from './budget';
 
 export interface LoanInputs {
     /** Purchase price. When 0, `loanAmount` is used directly. */
@@ -163,7 +164,7 @@ export function groupByYear(payments: Payment[]): YearGroup[] {
 export function calculateLoan(inputs: LoanInputs): LoanResult {
     const { principal, downPayment } = loanPrincipal(inputs);
     const months = termInMonths(inputs);
-    const start = inputs.startDate || new Date().toISOString().slice(0, 10);
+    const start = inputs.startDate || toIsoDate(new Date());
     const payment = monthlyPayment(principal, inputs.apr, months);
     const monthlyPmiAmount = inputs.price > 0 && inputs.pmiRate > 0 ? round2(principal * inputs.pmiRate / 100 / 12) : 0;
     const pmi = monthlyPmiAmount > 0 ? { monthly: monthlyPmiAmount, stopBalance: inputs.price * 0.78 } : undefined;

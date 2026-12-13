@@ -41,6 +41,15 @@ export class NavigationComponent {
         { icon: 'shield', label: 'Your data & privacy', link: '/data' },
     ];
 
+    /**
+     * With `<base href>` set, a plain "#main" link resolves against the base and loads the home
+     * page, so move focus to the main content here instead.
+     */
+    skipToMain(event: Event) {
+        event.preventDefault();
+        document.getElementById('main')?.focus();
+    }
+
     navigated() {
         if (!this.isWide()) {
             this.layout.isSidenavOpen.set(false);
