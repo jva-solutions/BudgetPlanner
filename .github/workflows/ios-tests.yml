@@ -1,0 +1,40 @@
+# Runs the iOS app's calculation tests (IOS_APP/BudgetCoreTests) on a Mac. They read the web's tax
+# file and the web's saved fixtures from the retired API, so changes to those trigger it too.
+name: iOS - Core tests
+
+on:
+    pull_request:
+        branches: [main]
+        paths:
+            - "IOS_APP/**"
+            - "client/public/tax/**"
+            - "client/src/app/_core/_calc/fixtures/**"
+            - ".github/workflows/ios-tests.yml"
+    push:
+        branches: [main]
+        paths:
+            - "IOS_APP/**"
+            - "client/public/tax/**"
+            - "client/src/app/_core/_calc/fixtures/**"
+            - ".github/workflows/ios-tests.yml"
+    workflow_dispatch:
+
+concurrency:
+    group: ios-tests-${{ github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    test:
+        runs-on: macos-latest
+        defaults:
+            run:
+                working-directory: IOS_APP/BudgetCoreTests
+        steps:
+            - uses: actions/checkout@v6
+            - name: Swift version
+              run: swift --version
+            - name: Core tests
+              run: swift test

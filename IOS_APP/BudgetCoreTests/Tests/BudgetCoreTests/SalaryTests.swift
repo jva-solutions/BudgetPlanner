@@ -104,6 +104,17 @@ struct SalaryTests {
         }
     }
 
+    @Test func afterTaxDeductionsComeFromWhatIsLeftAfterTax() throws {
+        var i = SalaryInputs()
+        i.annualSalary = 50000
+        i.roth = .init(mode: .percent, value: 100)
+        i.other = .init(mode: .amount, value: 500)
+        let r = try calculateSalary(i, data: tax)
+        #expect(close(r.roth, 50000 - r.totalTax))
+        #expect(r.other == 0)
+        #expect(close(r.netYearly, 0))
+    }
+
     @Test func unknownStateThrows() {
         var i = SalaryInputs()
         i.state = "ZZ"

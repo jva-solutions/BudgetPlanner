@@ -39,6 +39,15 @@ jobs:
               run: bun run e2e -- --project=chromium
               env:
                   CI: "true"
+            - name: Turn on the visit counter
+              # Only for the published site; the repository keeps it empty. Skipped if the variable is not set.
+              if: vars.GOATCOUNTER_ENDPOINT != ''
+              env:
+                  ENDPOINT: ${{ vars.GOATCOUNTER_ENDPOINT }}
+              run: |
+                  [[ "$ENDPOINT" =~ ^https://[a-z0-9-]+\.goatcounter\.com/count$ ]] || { echo "GOATCOUNTER_ENDPOINT is not a GoatCounter count URL"; exit 1; }
+                  sed -i "s|^export const COUNTER_ENDPOINT = '';|export const COUNTER_ENDPOINT = '$ENDPOINT';|" src/app/_core/counter.ts
+                  grep -q "COUNTER_ENDPOINT = '$ENDPOINT'" src/app/_core/counter.ts
             - name: Build for Pages
               # The site lives at https://<owner>.github.io/<repo>/, so links must start with /<repo>/.
               run: bun run build -- --base-href "/${{ github.event.repository.name }}/"

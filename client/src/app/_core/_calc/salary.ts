@@ -175,10 +175,12 @@ export function calculateSalary(inputs: SalaryInputs, data: TaxYearData): Salary
     const additionalMedicare = Math.max(0, ficaWages - threshold) * fica.additionalMedicareRate / 100;
     const medicare = medicareBase + additionalMedicare;
 
+    // After-tax deductions come out of what is left after tax, so take-home never goes below 0.
+    const totalTax = federalIncomeTax + stateIncomeTax + socialSecurity + medicare;
+    remaining = Math.max(0, remaining - totalTax);
     const roth = take(inputs.roth);
     const other = take(inputs.other);
 
-    const totalTax = federalIncomeTax + stateIncomeTax + socialSecurity + medicare;
     const netYearly = grossYearly - section125 - retirement - roth - other - totalTax;
 
     const ficaMarginal = (ficaWages < fica.socialSecurityWageBase ? fica.socialSecurityRate : 0)

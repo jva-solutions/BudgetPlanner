@@ -70,6 +70,36 @@ describe('AppDataService', () => {
         expect(saved.inputs.medical).toEqual({ mode: 'amount', value: 0 });
     });
 
+    it('replaces options the app does not know with defaults on import', async () => {
+        const file = {
+            app: 'budget-planner', schemaVersion: 1,
+            salaries: [{ id: 'a', name: 'Odd', inputs: { annualSalary: 50000, filingStatus: 'married', payFrequency: 'Quarterly', payType: 'yearly', retirement: { mode: 'pct', value: 5 } } }],
+            budgets: [{ id: 'b', salaryId: 'a', items: [{ id: 'i', name: 'X', amount: 10, frequency: 'toString' }] }],
+            loans: [{ id: 'l', name: 'Car', inputs: { loanAmount: 1000, termUnit: 'decades', downPayment: { mode: 'x', value: 0 } } }],
+        };
+        await service.importData(JSON.stringify(file), 'merge');
+        const inputs = service.salaries()[0].inputs;
+        expect([inputs.filingStatus, inputs.payFrequency, inputs.payType, inputs.retirement.mode]).toEqual(['single', 'BiWeekly', 'salary', 'percent']);
+        expect(service.salaryResults().get('a')).toBeDefined();
+        expect(service.budgets()[0].items[0].frequency).toBe('Monthly');
+        expect([service.loans()[0].inputs.termUnit, service.loans()[0].inputs.downPayment.mode]).toEqual(['years', 'percent']);
+    });
+
+    it('keeps both changes when a second one starts before the first is saved', async () => {
+        const s = await service.addSalary('Job', DEFAULT_SALARY_INPUTS);
+        const b = await service.addBudget(s.id, 'Home');
+        const rent = { id: 'i1', name: 'Rent', amount: 1000, frequency: 'Monthly' as const, category: 'Housing', dueDay: 1, paycheck: null, included: true };
+        await service.upsertItem(b.id, rent);
+        await service.upsertItem(b.id, { ...rent, id: 'i2', name: 'Phone' });
+        await Promise.all([
+            service.upsertItem(b.id, { ...rent, included: false }),
+            service.upsertItem(b.id, { ...rent, id: 'i2', name: 'Phone', included: false }),
+        ]);
+        const saved = (await backend.getAll<{ items: { included: boolean }[] }>('budgets'))[0];
+        expect(saved.items.map(i => i.included)).toEqual([false, false]);
+        expect(service.budgets()[0].items.map(i => i.included)).toEqual([false, false]);
+    });
+
     it('rejects files that are not exports', async () => {
         await expect(service.importData('nope', 'merge')).rejects.toThrow('not valid JSON');
         await expect(service.importData('{"app":"other"}', 'merge')).rejects.toThrow('not a Budget Planner export');

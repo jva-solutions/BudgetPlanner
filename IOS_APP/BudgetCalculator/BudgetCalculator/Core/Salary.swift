@@ -172,10 +172,12 @@ nonisolated func calculateSalary(_ inputs: SalaryInputs, data: TaxYearData) thro
     let additionalMedicare = max(0, ficaWages - threshold) * fica.additionalMedicareRate / 100
     let medicare = medicareBase + additionalMedicare
 
+    // After-tax deductions come out of what is left after tax, so take-home never goes below 0.
+    let totalTax = federalIncomeTax + stateIncomeTax + socialSecurity + medicare
+    remaining = max(0, remaining - totalTax)
     let roth = take(inputs.roth)
     let other = take(inputs.other)
 
-    let totalTax = federalIncomeTax + stateIncomeTax + socialSecurity + medicare
     let netYearly = grossYearly - section125 - retirement - roth - other - totalTax
 
     let ficaMarginal = (ficaWages < fica.socialSecurityWageBase ? fica.socialSecurityRate : 0)

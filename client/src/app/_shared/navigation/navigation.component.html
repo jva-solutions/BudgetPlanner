@@ -1,4 +1,4 @@
-<a class="skip-link" href="#main">Skip to content</a>
+<a class="skip-link" href="#main" (click)="skipToMain($event)">Skip to content</a>
 <mat-sidenav-container class="app-shell">
     <mat-sidenav class="app-sidenav no-print" [mode]="isWide() ? 'side' : 'over'" [opened]="isWide() || layout.isSidenavOpen()"
         (closed)="layout.isSidenavOpen.set(false)">

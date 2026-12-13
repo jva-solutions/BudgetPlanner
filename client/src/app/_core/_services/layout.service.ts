@@ -1,7 +1,10 @@
 import { effect, Injectable, signal } from '@angular/core';
 
-export type ThemeChoice = 'system' | 'light' | 'dark';
+export const THEME_CHOICES = ['system', 'light', 'dark'] as const;
+export type ThemeChoice = typeof THEME_CHOICES[number];
 const THEME_KEY = 'budget-planner.theme';
+
+const isThemeChoice = (v: unknown): v is ThemeChoice => THEME_CHOICES.includes(v as ThemeChoice);
 
 /** Theme follows the device by default; a manual choice is remembered in localStorage (not a cookie). */
 @Injectable({ providedIn: 'root' })
@@ -22,8 +25,7 @@ export class LayoutService {
     }
 
     cycleTheme(): void {
-        const order: ThemeChoice[] = ['system', 'light', 'dark'];
-        this.theme.update(t => order[(order.indexOf(t) + 1) % order.length]);
+        this.theme.update(t => THEME_CHOICES[(THEME_CHOICES.indexOf(t) + 1) % THEME_CHOICES.length]);
     }
 
     toggleSidenav(): void {
@@ -33,7 +35,7 @@ export class LayoutService {
     private readTheme(): ThemeChoice {
         try {
             const saved = localStorage.getItem(THEME_KEY);
-            return saved === 'light' || saved === 'dark' ? saved : 'system';
+            return isThemeChoice(saved) ? saved : 'system';
         } catch {
             return 'system';
         }

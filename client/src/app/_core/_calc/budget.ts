@@ -113,13 +113,15 @@ export function planGoal(goal: SavingsGoal, today: Date, payFrequency: PayFreque
     const target = parseIsoDate(goal.targetDate);
     const paychecksLeft = paychecksUntil(target, today, payFrequency);
     const perPaycheck = remaining / paychecksLeft;
+    // Compared with the start of today, so a goal due today is not already late.
+    const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     return {
         goal,
         remaining,
         paychecksLeft,
         perPaycheck,
         monthly: perPaycheck * PERIODS_PER_YEAR[payFrequency] / 12,
-        overdue: target.getTime() < today.getTime() && remaining > 0,
+        overdue: target.getTime() < startOfToday.getTime() && remaining > 0,
     };
 }
 
@@ -337,15 +339,19 @@ export function planPaychecks(items: BudgetItem[], firstPayday: Date, payFrequen
     return { paychecks, uncovered };
 }
 
-/** Months in the next `months` months that have an extra paycheck (3 every-two-weeks or 5 weekly). */
+/**
+ * Months in the next `months` months that have an extra paycheck (3 every-two-weeks or 5 weekly).
+ * The first month counts its paydays before `firstPayday` too, so its extra paycheck is not missed.
+ */
 export function extraPaycheckMonths(firstPayday: Date, payFrequency: PayFrequency, months = 12): { month: Date; paychecks: number }[] {
     if (payFrequency !== 'Weekly' && payFrequency !== 'BiWeekly') {
         return [];
     }
     const normal = payFrequency === 'Weekly' ? 4 : 2;
+    const monthStart = new Date(firstPayday.getFullYear(), firstPayday.getMonth(), 1);
     const until = new Date(firstPayday.getFullYear(), firstPayday.getMonth() + months, 0);
     const counts = new Map<string, { month: Date; paychecks: number }>();
-    for (const d of paydays(firstPayday, payFrequency, until)) {
+    for (const d of paydaysBetween(firstPayday, payFrequency, monthStart, until)) {
         const key = `${d.getFullYear()}-${d.getMonth()}`;
         const entry = counts.get(key) ?? { month: new Date(d.getFullYear(), d.getMonth(), 1), paychecks: 0 };
         entry.paychecks++;
