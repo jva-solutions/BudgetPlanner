@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { Budget, BudgetItem, SavingsGoal } from '../_calc/budget';
+import { Budget, BudgetItem, BudgetMode, Payment, SavingsGoal } from '../_calc/budget';
 import { LoanInputs } from '../_calc/amortization';
 import { calculateSalary, DEFAULT_SALARY_INPUTS, SalaryInputs, SalaryResult } from '../_calc/salary';
 import { STORAGE_BACKEND, STORE_NAMES } from '../_storage/backend';
@@ -102,7 +102,8 @@ export class AppDataService {
         return this.budgets().filter(b => b.salaryId === salaryId);
     }
 
-    async addBudget(salaryId: string, name: string, copyFrom?: Budget): Promise<Budget> {
+    /** A copy keeps the mode and money set aside but not the payments, which belong to the original. */
+    async addBudget(salaryId: string, name: string, copyFrom?: Budget, mode?: BudgetMode): Promise<Budget> {
         const record: Budget = {
             id: newId(),
             salaryId,
@@ -110,6 +111,12 @@ export class AppDataService {
             items: (copyFrom?.items ?? []).map(i => ({ ...i, id: newId() })),
             goals: (copyFrom?.goals ?? []).map(g => ({ ...g, id: newId() })),
             customCategories: [...(copyFrom?.customCategories ?? [])],
+            mode: mode ?? copyFrom?.mode ?? 'dueDate',
+            setAside: copyFrom?.setAside ?? null,
+            trackPayments: copyFrom?.trackPayments ?? false,
+            // Payments and hidden suggestions point at the original's item ids.
+            payments: [],
+            hiddenSuggestions: [],
             createdAt: now(),
             updatedAt: now(),
         };
@@ -146,8 +153,32 @@ export class AppDataService {
         });
     }
 
+    /** Deletes the item, its payments and its hidden suggestion. */
     deleteItem(budgetId: string, itemId: string): Promise<void> {
-        return this.updateBudget(budgetId, b => { b.items = b.items.filter(i => i.id !== itemId); });
+        return this.updateBudget(budgetId, b => {
+            b.items = b.items.filter(i => i.id !== itemId);
+            b.payments = (b.payments ?? []).filter(p => p.itemId !== itemId);
+            b.hiddenSuggestions = (b.hiddenSuggestions ?? []).filter(id => id !== itemId);
+        });
+    }
+
+    /** Stops "even it out" from suggesting this item, or with `hidden` false, lets it again. */
+    hideSuggestion(budgetId: string, itemId: string, hidden = true): Promise<void> {
+        return this.updateBudget(budgetId, b => {
+            const rest = (b.hiddenSuggestions ?? []).filter(id => id !== itemId);
+            b.hiddenSuggestions = hidden ? [...rest, itemId] : rest;
+        });
+    }
+
+    /** Saves a payment, replacing any other payment for the same bill. */
+    savePayment(budgetId: string, payment: Payment): Promise<void> {
+        return this.updateBudget(budgetId, b => {
+            b.payments = [...(b.payments ?? []).filter(p => p.id !== payment.id && !(p.itemId === payment.itemId && p.occurrence === payment.occurrence)), payment];
+        });
+    }
+
+    deletePayment(budgetId: string, paymentId: string): Promise<void> {
+        return this.updateBudget(budgetId, b => { b.payments = (b.payments ?? []).filter(p => p.id !== paymentId); });
     }
 
     upsertGoal(budgetId: string, goal: SavingsGoal): Promise<void> {

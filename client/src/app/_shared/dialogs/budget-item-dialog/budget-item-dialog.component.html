@@ -32,12 +32,24 @@
             </mat-autocomplete>
             <mat-hint>Pick one or type your own</mat-hint>
         </mat-form-field>
-        @if (model().frequency === 'Monthly') {
-        <div class="grid grid-cols-2 gap-x-3">
+        @if (takesDueMonth(model().frequency)) {
+        <mat-form-field>
+            <mat-label>{{ model().frequency === 'Annually' ? 'Due month' : 'First due month' }}</mat-label>
+            <mat-select [formField]="itemForm.dueMonth">
+                <mat-option [value]="0">Not set</mat-option>
+                @for (m of months; track m.value) {
+                <mat-option [value]="m.value">{{ m.label }}</mat-option>
+                }
+            </mat-select>
+            <mat-hint>{{ model().dueMonth ? otherMonths() : 'Without a month, it is saved up for a little each paycheck.' }}</mat-hint>
+        </mat-form-field>
+        }
+        @if (scheduled()) {
+        <div class="grid grid-cols-2 gap-x-3 mt-2">
             <mat-form-field>
                 <mat-label>When it's paid</mat-label>
                 <mat-select [formField]="itemForm.timing">
-                    <mat-option value="none">No set date</mat-option>
+                    <mat-option value="none">{{ model().frequency === 'Monthly' ? 'No set date' : 'Sometime that month' }}</mat-option>
                     <mat-option value="dueDay">By a due date</mat-option>
                     <mat-option value="paycheck">From a paycheck</mat-option>
                 </mat-select>
@@ -61,6 +73,21 @@
         </div>
         @if (model().timing === 'paycheck') {
         <p class="muted text-xs mb-3">In a month with fewer paychecks, it comes out of the last one.</p>
+        } @else if (model().timing === 'none') {
+        <p class="muted text-xs mb-3">{{ model().frequency === 'Monthly'
+            ? "Shared by the month's paychecks."
+            : "Planned on the month's first paycheck, so the money is ready early." }}</p>
+        }
+        @if (canPayEarly()) {
+        <mat-form-field>
+            <mat-label>Pay it</mat-label>
+            <mat-select [formField]="itemForm.payEarly">
+                <mat-option [value]="0">From the paycheck before it's due</mat-option>
+                <mat-option [value]="1">1 paycheck early</mat-option>
+                <mat-option [value]="2">2 paychecks early</mat-option>
+            </mat-select>
+            <mat-hint>Paying early can even out paychecks when bills bunch up.</mat-hint>
+        </mat-form-field>
         }
         }
     </mat-dialog-content>

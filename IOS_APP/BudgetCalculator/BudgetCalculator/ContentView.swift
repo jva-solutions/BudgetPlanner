@@ -22,6 +22,9 @@ struct ContentView: View {
             Tab("Your data", systemImage: "lock.shield", value: "data") { DataView() }
         }
         .tint(Brand.green)
+        // Any change to a budget or salary (from any tab) can move a reminder.
+        .onChange(of: store.budgets) { Task { await Reminders.refresh(store: store) } }
+        .onChange(of: store.salaries) { Task { await Reminders.refresh(store: store) } }
         .overlay(alignment: .top) {
             if let error = store.storageError {
                 Text(error)

@@ -1,0 +1,36 @@
+# Publishes a GitHub release when a version tag (v1.2.3) is pushed, with that version's section of
+# CHANGELOG.md as the release notes. See "Releasing" in CONTRIBUTING.md.
+name: Release
+
+on:
+    push:
+        tags: ["v*.*.*"]
+
+permissions:
+    contents: write
+
+jobs:
+    release:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v6
+
+            - name: Release notes from CHANGELOG.md
+              run: |
+                  version="${GITHUB_REF_NAME#v}"
+                  # Everything under "## [1.2.3] - date" up to the next version, without the link list at the end.
+                  awk -v v="$version" '
+                      index($0, "## [" v "]") == 1 { found = 1; next }
+                      found && /^## \[/ { exit }
+                      found && /^\[[^]]+\]: / { next }
+                      found { print }
+                  ' CHANGELOG.md > notes.md
+                  if ! grep -q '[^[:space:]]' notes.md; then
+                      echo "::error::CHANGELOG.md has no section for $version. Add '## [$version] - yyyy-mm-dd', then delete and push the tag again."
+                      exit 1
+                  fi
+
+            - name: Create the release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "BudgetPlanner $GITHUB_REF_NAME" --notes-file notes.md

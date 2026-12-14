@@ -121,6 +121,100 @@ test('budget: items, per paycheck totals and paycheck plan', async ({ page }) =>
     await expect(page.getByText('Trip')).toBeVisible();
 });
 
+test('budget: half each paycheck, a yearly bill, money set aside and marking a bill paid', async ({ page }) => {
+    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const now = new Date();
+    const payday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3);
+    const nextMonth = new Date(payday.getFullYear(), payday.getMonth() + 1, 1).toLocaleDateString('en-US', { month: 'long' });
+
+    await saveSalary(page, 'Main job', 60000, 'Florida');
+    await page.goto('/budget-calculator');
+    await page.getByRole('button', { name: 'Create a budget' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox', { name: 'Name' }).fill('Half');
+    await dialog.getByRole('radio', { name: /Half each paycheck/ }).check();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Add item' }).click();
+    await dialog.getByRole('textbox', { name: 'Name' }).fill('Rent');
+    await dialog.getByRole('spinbutton', { name: 'Amount' }).fill('1300');
+    await choose(page, "When it's paid", 'By a due date');
+    await dialog.getByRole('spinbutton', { name: 'Due day of the month' }).fill('10');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+
+    // 1,300 ÷ 2 = 650 from each paycheck (not 1,300 × 12 ÷ 26 = 600).
+    await expect(page.getByLabel('Budget summary')).toContainText('Set aside each paycheck');
+    await expect(page.getByLabel('Budget summary')).toContainText('$650.00');
+
+    await page.getByRole('button', { name: 'Add item' }).click();
+    await dialog.getByRole('textbox', { name: 'Name' }).fill('Registration');
+    await dialog.getByRole('spinbutton', { name: 'Amount' }).fill('120');
+    await choose(page, 'How often', 'Yearly');
+    await choose(page, 'Due month', nextMonth);
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('row', { name: /Registration/ })).toContainText(`Sometime in ${nextMonth}`);
+
+    await page.getByLabel('Next payday').fill(iso(payday));
+    await page.getByLabel('Next payday').press('Tab');
+    await expect(page.getByText(/Registration · possibly this paycheck/)).toBeVisible();
+
+    await page.getByRole('spinbutton', { name: 'Money already set aside' }).fill('5000');
+    await page.getByRole('spinbutton', { name: 'Money already set aside' }).press('Tab');
+    await expect(page.getByText(/Your \$5,000\.00 covers every bill/)).toBeVisible();
+
+    // Marking bills paid is off until the budget turns it on.
+    await expect(page.getByRole('button', { name: /^Mark paid: Rent/ })).toHaveCount(0);
+    await page.getByRole('switch', { name: "Track bills I've paid" }).click();
+    await page.getByRole('button', { name: /^Mark paid: Rent/ }).first().click();
+    await dialog.getByRole('spinbutton', { name: 'Amount paid' }).fill('1290');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Payment for Rent/ }).first()).toBeVisible();
+    await expect(page.locator('.paycheck-list').getByText('$1,290.00')).toBeVisible();
+
+    // The full plan (mode switch, notices, mark-paid buttons) passes the same checks as the empty pages.
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(results.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(', ')}`)).toEqual([]);
+
+    // Switching to "by due date" brings back the average and the per-paycheck bills.
+    await page.getByRole('radio', { name: 'By due date' }).or(page.getByRole('button', { name: 'By due date' })).first().click();
+    await expect(page.getByLabel('Budget summary')).toContainText('Set aside per paycheck (average)');
+});
+
+test('budget: an even-it-out suggestion can be hidden for good and shown again', async ({ page }) => {
+    await saveSalary(page, 'Main job', 60000, 'Florida');
+    await page.goto('/budget-calculator');
+    await page.getByRole('button', { name: 'Create a budget' }).click();
+    await nameDialog(page, 'Home');
+    const dialog = page.getByRole('dialog');
+    for (const [name, amount, day] of [['Phone', 100, 20], ['Rent', 1200, 1], ['Car', 300, 30]] as const) {
+        await page.getByRole('button', { name: 'Add item' }).click();
+        await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
+        await dialog.getByRole('spinbutton', { name: 'Amount' }).fill(String(amount));
+        await choose(page, "When it's paid", 'By a due date');
+        await dialog.getByRole('spinbutton', { name: 'Due day of the month' }).fill(String(day));
+        await dialog.getByRole('button', { name: 'Save' }).click();
+    }
+    // A payday a few days out, so the plan does not depend on today's date running past it.
+    const now = new Date();
+    const payday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3);
+    await page.getByLabel('Next payday').fill(`${payday.getFullYear()}-${String(payday.getMonth() + 1).padStart(2, '0')}-${String(payday.getDate()).padStart(2, '0')}`);
+    await page.getByLabel('Next payday').press('Tab');
+
+    const stop = page.getByRole('button', { name: /^Stop suggesting / }).first();
+    await expect(stop).toBeVisible();
+    const name = (await stop.getAttribute('aria-label'))!.replace('Stop suggesting ', '');
+    await stop.click();
+    await expect(page.getByRole('button', { name: `Stop suggesting ${name}` })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Show \d+ hidden suggestions?$/ })).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole('button', { name: `Stop suggesting ${name}` })).toHaveCount(0);
+    await page.getByRole('button', { name: /^Show \d+ hidden suggestions?$/ }).click();
+    await expect(page.getByRole('button', { name: `Stop suggesting ${name}` })).toBeVisible();
+});
+
 test('loan: 0% APR, extra payments and add to budget', async ({ page }) => {
     await saveSalary(page, 'Main job', 60000, 'Florida');
     await page.goto('/budget-calculator');

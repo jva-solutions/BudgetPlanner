@@ -76,14 +76,17 @@ final class AppStore {
 
     // MARK: - Budgets
 
+    /// A copy keeps the mode and money set aside but not the payments, which belong to the original.
     @discardableResult
-    func addBudget(salaryId: String, name: String, copying source: Budget? = nil) -> Budget {
+    func addBudget(salaryId: String, name: String, copying source: Budget? = nil, mode: BudgetMode? = nil) -> Budget {
         var items = source?.items ?? []
         var goals = source?.goals ?? []
         for i in items.indices { items[i].id = newId() }
         for i in goals.indices { goals[i].id = newId() }
         let record = Budget(id: newId(), salaryId: salaryId, name: clean(name, "Budget"), items: items, goals: goals,
                             customCategories: source?.customCategories ?? [],
+                            mode: mode ?? source?.mode ?? .dueDate, setAside: source?.setAside,
+                            trackPayments: source?.trackPayments ?? false,
                             createdAt: nowISO(), updatedAt: nowISO())
         budgets.insert(record, at: 0)
         save()
@@ -106,6 +109,35 @@ final class AppStore {
                 b.customCategories.append(item.category)
             }
         }
+    }
+
+    /// Deletes the item, its payments and its hidden suggestion.
+    func deleteItem(id itemId: String, in budgetId: String) {
+        updateBudget(id: budgetId) { b in
+            b.items.removeAll { $0.id == itemId }
+            b.payments.removeAll { $0.itemId == itemId }
+            b.hiddenSuggestions.removeAll { $0 == itemId }
+        }
+    }
+
+    /// Stops "even it out" from suggesting this item, or with `hidden` false, lets it again.
+    func hideSuggestion(itemId: String, in budgetId: String, hidden: Bool = true) {
+        updateBudget(id: budgetId) { b in
+            b.hiddenSuggestions.removeAll { $0 == itemId }
+            if hidden { b.hiddenSuggestions.append(itemId) }
+        }
+    }
+
+    /// Saves a payment, replacing any other payment for the same bill.
+    func savePayment(_ payment: BillPayment, in budgetId: String) {
+        updateBudget(id: budgetId) { b in
+            b.payments.removeAll { $0.id == payment.id || ($0.itemId == payment.itemId && $0.occurrence == payment.occurrence) }
+            b.payments.append(payment)
+        }
+    }
+
+    func deletePayment(id paymentId: String, in budgetId: String) {
+        updateBudget(id: budgetId) { $0.payments.removeAll { $0.id == paymentId } }
     }
 
     func upsertGoal(_ goal: SavingsGoal, in budgetId: String) {

@@ -13,7 +13,9 @@ Free and open source. No ads, no account, no subscription. Everything runs in yo
 ## What it does
 
 - **Salary calculator.** Salary or hourly pay (with averaged overtime). Covers federal income tax, all 50 states, DC and Puerto Rico, Social Security and Medicare. Pre-tax and after-tax deductions can be entered as % or $ per paycheck. Shows effective and marginal rates, a paycheck chart and a bracket-by-bracket breakdown. You can save, duplicate and compare salaries.
-- **Budget.** Several budgets per saved salary. Bills can be weekly, monthly, yearly and so on. Use the built-in categories or add your own. Also covers savings goals, which paycheck pays which bill, and months with an extra paycheck.
+- **Budget.** Several budgets per saved salary. Bills can be weekly, monthly, yearly and so on, with a due day, a paycheck of the month, or a due month ("registration, sometime in March"). Use the built-in categories or add your own. Also covers savings goals and months with an extra paycheck.
+- **Two ways to cover a budget.** *Half each paycheck* sets aside the same share of the monthly budget from every paycheck (a quarter when paid weekly), so the 3rd or 5th paycheck in a month is free; a running balance shows how much has to be set aside already for every bill to be paid on time. *By due date* has each paycheck pay what's due before the next one, and suggests paying a bill a paycheck early when one paycheck carries most of the bills.
+- **Mark bills paid** (optional, switched on per budget) with the amount actually paid, and see what's overdue. Paydays and bills can be added to a calendar (.ics) on the web; the iOS app reminds you on paydays and due dates, with a Mark paid button on the reminder.
 - **Loan calculator.** Price and down payment, or a loan amount. Handles extra monthly payments, and for mortgages property tax, insurance, PMI and HOA fees. Shows the full schedule. You can compare a loan with a budget and add it with one click.
 - **Tax brackets.** Federal and state tables side by side, with sources and the date each was checked.
 - **Your data.** JSON backup and restore, CSV export, print to PDF, and delete everything.

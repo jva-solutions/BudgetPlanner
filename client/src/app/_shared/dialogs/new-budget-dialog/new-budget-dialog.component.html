@@ -1,0 +1,31 @@
+<h2 mat-dialog-title>New budget</h2>
+
+<form (submit)="$event.preventDefault(); save()">
+    <mat-dialog-content>
+        <mat-form-field class="w-full">
+            <mat-label>Name</mat-label>
+            <input matInput cdkFocusInitial [formField]="nameForm.name">
+        </mat-form-field>
+        @if (canSplit) {
+        <fieldset>
+            <legend class="text-sm font-medium mb-1">How should your paychecks cover it?</legend>
+            <mat-radio-group class="flex flex-col gap-2" aria-label="How paychecks cover the budget" [value]="mode()" (change)="mode.set($event.value)">
+                <mat-radio-button value="split">
+                    <strong>{{ splitLabel }}</strong>
+                    <span class="block muted text-sm">Set aside {{ share }} of the monthly budget from every paycheck. The {{ extra }} paycheck in a month is free.</span>
+                </mat-radio-button>
+                <mat-radio-button value="dueDate">
+                    <strong>By due date</strong>
+                    <span class="block muted text-sm">Each paycheck pays what's due before the next one. Amounts change from paycheck to paycheck.</span>
+                </mat-radio-button>
+            </mat-radio-group>
+            <p class="muted text-xs mt-2">You can switch later.</p>
+        </fieldset>
+        }
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end">
+        <button matButton type="button" [mat-dialog-close]="undefined">Cancel</button>
+        <button matButton="filled" type="submit">Save</button>
+    </mat-dialog-actions>
+</form>

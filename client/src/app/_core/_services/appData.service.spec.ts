@@ -100,6 +100,51 @@ describe('AppDataService', () => {
         expect(service.budgets()[0].items.map(i => i.included)).toEqual([false, false]);
     });
 
+    it('saves payments, one per bill, and deletes them with their item but not when copying', async () => {
+        const s = await service.addSalary('Job', DEFAULT_SALARY_INPUTS);
+        const b = await service.addBudget(s.id, 'Home', undefined, 'split');
+        expect([b.mode, b.trackPayments]).toEqual(['split', false]);
+        await service.upsertItem(b.id, { id: 'i1', name: 'Rent', amount: 1000, frequency: 'Monthly', category: 'Housing', dueDay: 1, paycheck: null, included: true });
+        await service.savePayment(b.id, { id: 'p1', itemId: 'i1', occurrence: '2027-01', paidOn: '2027-01-01', amount: 1000 });
+        await service.savePayment(b.id, { id: 'p2', itemId: 'i1', occurrence: '2027-01', paidOn: '2027-01-02', amount: 990 });
+        expect(service.budgets()[0].payments!.map(p => p.id)).toEqual(['p2']);
+
+        const copy = await service.addBudget(s.id, 'Copy', service.budgets().find(x => x.id === b.id));
+        expect([copy.mode, copy.payments]).toEqual(['split', []]);
+
+        await service.hideSuggestion(b.id, 'i1');
+        await service.hideSuggestion(b.id, 'i1');
+        expect(service.budgets().find(x => x.id === b.id)!.hiddenSuggestions).toEqual(['i1']);
+        await service.deleteItem(b.id, 'i1');
+        const after = service.budgets().find(x => x.id === b.id)!;
+        expect([after.payments, after.hiddenSuggestions]).toEqual([[], []]);
+    });
+
+    it('reads the budget mode, payments and bill schedules from a backup, dropping what does not fit', async () => {
+        const file = {
+            app: 'budget-planner', schemaVersion: 2,
+            salaries: [{ id: 'a', name: 'Job', inputs: {} }],
+            budgets: [{
+                id: 'b', salaryId: 'a', mode: 'weird', setAside: 250, trackPayments: true, hiddenSuggestions: ['rent', 'gone', 7],
+                items: [
+                    { id: 'reg', name: 'Registration', amount: 120, frequency: 'Annually', dueMonth: 3, payEarly: 9 },
+                    { id: 'rent', name: 'Rent', amount: 900, frequency: 'Monthly', dueMonth: 3 },
+                ],
+                payments: [
+                    { id: 'p', itemId: 'reg', occurrence: '2027-03', paidOn: '2027-03-05', amount: 118 },
+                    { id: 'q', itemId: 'gone', occurrence: '2027-03', paidOn: '2027-03-05', amount: 1 },
+                    { id: 'r', itemId: 'reg', occurrence: 'March', paidOn: '2027-03-05', amount: 1 },
+                ],
+            }],
+        };
+        await service.importData(JSON.stringify(file), 'merge');
+        const b = service.budgets()[0];
+        expect([b.mode, b.setAside, b.trackPayments]).toEqual(['dueDate', 250, true]);
+        expect(b.items.map(i => [i.dueMonth, i.payEarly])).toEqual([[3, 2], [null, 0]]);
+        expect(b.payments!.map(p => p.id)).toEqual(['p']);
+        expect(b.hiddenSuggestions).toEqual(['rent']);
+    });
+
     it('rejects files that are not exports', async () => {
         await expect(service.importData('nope', 'merge')).rejects.toThrow('not valid JSON');
         await expect(service.importData('{"app":"other"}', 'merge')).rejects.toThrow('not a Budget Planner export');

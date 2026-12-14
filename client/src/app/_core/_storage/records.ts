@@ -1,4 +1,4 @@
-import { Budget, BudgetItem, SavingsGoal, toIsoDate } from '../_calc/budget';
+import { Budget, BudgetItem, BudgetMode, Payment, SavingsGoal, takesDueMonth, toIsoDate } from '../_calc/budget';
 import { DEFAULT_LOAN_INPUTS, LoanInputs } from '../_calc/amortization';
 import { DeductionAmount, DEFAULT_SALARY_INPUTS, SalaryInputs } from '../_calc/salary';
 import { FILING_STATUS_LABELS, normalizeStateCode, TaxYearData } from '../_calc/taxData';
@@ -20,8 +20,11 @@ export interface SavedLoan {
     updatedAt: string;
 }
 
-/** Version of the export file and of the record shapes inside it. */
-export const SCHEMA_VERSION = 1;
+/**
+ * Version of the export file and of the record shapes inside it. 2 added the budget's mode,
+ * money set aside and payments, and bills' due month and paying early.
+ */
+export const SCHEMA_VERSION = 2;
 
 export interface ExportFile {
     app: 'budget-planner';
@@ -126,17 +129,21 @@ function cleanItem(value: unknown): BudgetItem | null {
     if (!isObject(value)) {
         return null;
     }
-    const frequency = str(value['frequency'], 'Monthly') as Frequency;
+    const raw = str(value['frequency'], 'Monthly') as Frequency;
+    const frequency = Object.hasOwn(PERIODS_PER_YEAR, raw) ? raw : 'Monthly';
     const dueDay = num(value['dueDay'], 0);
     const paycheck = num(value['paycheck'], 0);
+    const dueMonth = Math.round(num(value['dueMonth'], 0));
     return {
         id: str(value['id']) || newId(),
         name: str(value['name'], 'Item'),
         amount: Math.max(0, num(value['amount'])),
-        frequency: Object.hasOwn(PERIODS_PER_YEAR, frequency) ? frequency : 'Monthly',
+        frequency,
         category: str(value['category'], 'Other') || 'Other',
         dueDay: dueDay >= 1 && dueDay <= 31 ? Math.round(dueDay) : null,
         paycheck: !(dueDay >= 1 && dueDay <= 31) && [1, 2, 3, 4, -1].includes(paycheck) ? paycheck : null,
+        dueMonth: takesDueMonth(frequency) && dueMonth >= 1 && dueMonth <= 12 ? dueMonth : null,
+        payEarly: Math.min(2, Math.max(0, Math.round(num(value['payEarly'], 0)))),
         included: value['included'] !== false,
     };
 }
@@ -155,18 +162,41 @@ function cleanGoal(value: unknown): SavingsGoal | null {
     };
 }
 
+function cleanPayment(value: unknown): Payment | null {
+    if (!isObject(value) || !str(value['itemId']) || !/^\d{4}-\d{2}$/.test(str(value['occurrence'])) || !ISO_DATE.test(str(value['paidOn']))) {
+        return null;
+    }
+    return {
+        id: str(value['id']) || newId(),
+        itemId: value['itemId'],
+        occurrence: value['occurrence'],
+        paidOn: value['paidOn'],
+        amount: Math.max(0, num(value['amount'])),
+    };
+}
+
 export function cleanBudget(value: unknown): Budget | null {
     if (!isObject(value) || !str(value['salaryId'])) {
         return null;
     }
     const list = <T>(v: unknown, clean: (x: unknown) => T | null) => Array.isArray(v) ? v.map(clean).filter((x): x is T => x !== null) : [];
+    const items = list(value['items'], cleanItem);
+    const setAside = num(value['setAside'], -1);
     return {
         id: str(value['id']) || newId(),
         salaryId: value['salaryId'],
         name: str(value['name'], 'Budget'),
-        items: list(value['items'], cleanItem),
+        items,
         goals: list(value['goals'], cleanGoal),
         customCategories: Array.isArray(value['customCategories']) ? value['customCategories'].filter((c: unknown) => typeof c === 'string') : [],
+        mode: oneOf<BudgetMode>(value['mode'], ['split', 'dueDate'], 'dueDate'),
+        setAside: setAside >= 0 ? setAside : null,
+        trackPayments: value['trackPayments'] === true,
+        // Payments for deleted items are dropped.
+        payments: list(value['payments'], cleanPayment).filter(p => items.some(i => i.id === p.itemId)),
+        hiddenSuggestions: Array.isArray(value['hiddenSuggestions'])
+            ? value['hiddenSuggestions'].filter((id: unknown) => typeof id === 'string' && items.some(i => i.id === id))
+            : [],
         createdAt: str(value['createdAt']) || now(),
         updatedAt: str(value['updatedAt']) || now(),
     };
