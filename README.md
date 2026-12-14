@@ -71,14 +71,6 @@ New figures usually come out in October (IRS) and January (states).
 
 Ideas and bug reports for either app are welcome: [open an issue](../../issues/new/choose). See [CONTRIBUTING.md](CONTRIBUTING.md) for how it works, and please don't post real financial details.
 
-## Support the project
-
-This app is free and always will be. The only running cost is Apple's developer fee ($99 a year) that keeps the iOS app on the App Store. If the app helps you, a small donation covers that cost:
-
-- **GitHub Sponsors:** https://github.com/sponsors/MrCoCo06
-
-Anything above the yearly fee goes toward time spent maintaining the app. Donations are optional and don't unlock anything; every feature is free for everyone.
-
 ## License
 
 [MIT](LICENSE)
