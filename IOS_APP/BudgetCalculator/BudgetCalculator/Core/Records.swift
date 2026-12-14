@@ -25,8 +25,9 @@ nonisolated struct SavedLoan: Codable, Identifiable, Hashable, Sendable {
     var updatedAt: String
 }
 
-/// Version of the export file and of the record shapes inside it.
-nonisolated let currentSchemaVersion = 1
+/// Version of the export file and of the record shapes inside it. 2 added the budget's mode,
+/// money set aside and payments, and bills' due month and paying early.
+nonisolated let currentSchemaVersion = 2
 
 nonisolated struct ExportFile: Codable, Sendable {
     var app: String = "budget-planner"
@@ -126,14 +127,18 @@ nonisolated private func cleanItem(_ value: Any?) -> BudgetItem? {
     guard let o = value as? JSON else { return nil }
     let due = Int(num(o["dueDay"]).rounded())
     let paycheck = Int(num(o["paycheck"]))
+    let frequency = Frequency(rawValue: str(o["frequency"])) ?? .monthly
+    let dueMonth = Int(num(o["dueMonth"]).rounded())
     return BudgetItem(
         id: nonEmpty(str(o["id"]), newId),
         name: str(o["name"], "Item"),
         amount: max(0, num(o["amount"])),
-        frequency: Frequency(rawValue: str(o["frequency"])) ?? .monthly,
+        frequency: frequency,
         category: nonEmpty(str(o["category"]), { "Other" }),
         dueDay: (1...31).contains(due) ? due : nil,
         paycheck: !(1...31).contains(due) && [1, 2, 3, 4, -1].contains(paycheck) ? paycheck : nil,
+        dueMonth: takesDueMonth(frequency) && (1...12).contains(dueMonth) ? dueMonth : nil,
+        payEarly: min(2, max(0, Int(num(o["payEarly"]).rounded()))),
         included: bool(o["included"], true))
 }
 
@@ -149,15 +154,31 @@ nonisolated private func cleanGoal(_ value: Any?) -> SavingsGoal? {
         included: bool(o["included"], true))
 }
 
+nonisolated private func cleanPayment(_ value: Any?) -> BillPayment? {
+    guard let o = value as? JSON, !str(o["itemId"]).isEmpty,
+          str(o["occurrence"]).range(of: #"^\d{4}-\d{2}$"#, options: .regularExpression) != nil,
+          CalendarDay.isValid(str(o["paidOn"])) else { return nil }
+    return BillPayment(id: nonEmpty(str(o["id"]), newId), itemId: str(o["itemId"]), occurrence: str(o["occurrence"]),
+                   paidOn: str(o["paidOn"]), amount: max(0, num(o["amount"])))
+}
+
 nonisolated private func cleanBudget(_ value: Any?) -> Budget? {
     guard let o = value as? JSON, !str(o["salaryId"]).isEmpty else { return nil }
+    let items = ((o["items"] as? [Any]) ?? []).compactMap(cleanItem)
+    let setAside = num(o["setAside"], -1)
     return Budget(
         id: nonEmpty(str(o["id"]), newId),
         salaryId: str(o["salaryId"]),
         name: str(o["name"], "Budget"),
-        items: ((o["items"] as? [Any]) ?? []).compactMap(cleanItem),
+        items: items,
         goals: ((o["goals"] as? [Any]) ?? []).compactMap(cleanGoal),
         customCategories: ((o["customCategories"] as? [Any]) ?? []).compactMap { $0 as? String },
+        mode: BudgetMode(rawValue: str(o["mode"])) ?? .dueDate,
+        setAside: setAside >= 0 ? setAside : nil,
+        trackPayments: bool(o["trackPayments"], false),
+        // Payments for deleted items are dropped.
+        payments: ((o["payments"] as? [Any]) ?? []).compactMap(cleanPayment).filter { p in items.contains { $0.id == p.itemId } },
+        hiddenSuggestions: ((o["hiddenSuggestions"] as? [Any]) ?? []).compactMap { $0 as? String }.filter { id in items.contains { $0.id == id } },
         createdAt: nonEmpty(str(o["createdAt"]), nowISO),
         updatedAt: nonEmpty(str(o["updatedAt"]), nowISO))
 }

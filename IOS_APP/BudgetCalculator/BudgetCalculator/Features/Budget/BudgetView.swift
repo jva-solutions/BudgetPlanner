@@ -20,8 +20,10 @@ struct BudgetView: View {
     @State private var namePrompt: NameAction?
     @State private var newName = ""
     @State private var confirmDelete = false
+    @State private var creatingBudget = false
 
-    private enum NameAction: Identifiable { case new, copy, rename; var id: Self { self } }
+    /// A new budget also asks for its mode, in `NewBudgetSheet`; copy and rename only need a name.
+    private enum NameAction: Identifiable { case copy, rename; var id: Self { self } }
 
     private var salary: SavedSalary? { store.salary(id: salaryId) ?? store.salaries.first }
     private var salaryResult: SalaryResult? { salary.flatMap(store.result(for:)) }
@@ -30,7 +32,8 @@ struct BudgetView: View {
     private var payFrequency: Frequency { salary?.inputs.payFrequency ?? .biWeekly }
     private var summary: BudgetSummary? {
         guard let budget, let salaryResult else { return nil }
-        return summarizeBudget(items: budget.items, goals: budget.goals, netYearly: salaryResult.netYearly, payFrequency: payFrequency)
+        return summarizeBudget(items: budget.items, goals: budget.goals, netYearly: salaryResult.netYearly, payFrequency: payFrequency,
+                               mode: budget.mode)
     }
 
     var body: some View {
@@ -47,16 +50,16 @@ struct BudgetView: View {
                         pickerSection
                         if let budget, let summary {
                             summarySection(summary)
-                            itemsSection(budget)
+                            itemsSection(budget, summary)
+                            if let salary {
+                                PaycheckPlanSection(budget: budget, salary: salary, netYearly: summary.netYearly)
+                            }
                             goalsSection(budget, summary)
                             if !summary.categories.isEmpty { categoriesSection(summary) }
-                            if let salary {
-                                PaycheckPlanSection(budget: budget, salary: salary, netPerPaycheck: summary.netPerPaycheck)
-                            }
                         } else if salary != nil {
                             Section {
                                 Text("No budget for \(salary?.name ?? "this salary") yet. You can keep several, for example \"Now\" and \"After the move\".")
-                                Button("Create a budget") { newName = "My budget"; namePrompt = .new }
+                                Button("Create a budget") { newName = "My budget"; creatingBudget = true }
                             }
                         }
                     }
@@ -69,7 +72,12 @@ struct BudgetView: View {
                 ItemEditor(item: item, categories: categories, isNew: !(budget?.items.contains { $0.id == item.id } ?? false)) { saved in
                     if let budget { store.upsertItem(saved, in: budget.id) }
                 } onDelete: {
-                    if let budget { store.updateBudget(id: budget.id) { $0.items.removeAll { $0.id == item.id } } }
+                    if let budget { store.deleteItem(id: item.id, in: budget.id) }
+                }
+            }
+            .sheet(isPresented: $creatingBudget) {
+                NewBudgetSheet(name: newName, payFrequency: payFrequency) { name, mode in
+                    if let salary { budgetId = store.addBudget(salaryId: salary.id, name: name, mode: mode).id }
                 }
             }
             .sheet(item: $editingGoal) { goal in
@@ -100,7 +108,6 @@ struct BudgetView: View {
 
     private var namePromptTitle: String {
         switch namePrompt {
-        case .new: "New budget"
         case .copy: "Copy budget"
         case .rename: "Rename budget"
         case nil: ""
@@ -110,7 +117,6 @@ struct BudgetView: View {
     private func applyName() {
         guard let salary else { return }
         switch namePrompt {
-        case .new: budgetId = store.addBudget(salaryId: salary.id, name: newName).id
         case .copy: budgetId = store.addBudget(salaryId: salary.id, name: newName, copying: budget).id
         case .rename: if let budget { store.updateBudget(id: budget.id) { $0.name = newName.isEmpty ? $0.name : newName } }
         case nil: break
@@ -119,7 +125,7 @@ struct BudgetView: View {
 
     private var budgetMenu: some View {
         Menu {
-            Button("New budget", systemImage: "plus") { newName = "Budget \(budgets.count + 1)"; namePrompt = .new }
+            Button("New budget", systemImage: "plus") { newName = "Budget \(budgets.count + 1)"; creatingBudget = true }
             if let budget {
                 Button("Rename", systemImage: "pencil") { newName = budget.name; namePrompt = .rename }
                 Button("Make a copy", systemImage: "plus.square.on.square") { newName = "\(budget.name) (copy)"; namePrompt = .copy }
@@ -148,7 +154,7 @@ struct BudgetView: View {
             Grid(horizontalSpacing: 10, verticalSpacing: 10) {
                 GridRow {
                     StatTile(label: "Take-home per check", value: s.netPerPaycheck.asCurrency, note: payFrequency.label)
-                    StatTile(label: "Set aside per paycheck", value: s.totalPerPaycheck.asCurrency,
+                    StatTile(label: s.mode == .split ? "Set aside each paycheck" : "Set aside per paycheck (average)", value: s.totalPerPaycheck.asCurrency,
                              note: "\(s.percentOfNet.asPercent) of take-home")
                 }
                 GridRow {
@@ -163,7 +169,7 @@ struct BudgetView: View {
         }
     }
 
-    private func itemsSection(_ budget: Budget) -> some View {
+    private func itemsSection(_ budget: Budget, _ s: BudgetSummary) -> some View {
         Section {
             ForEach(budget.items.sorted { ($0.category, -$0.monthly) < ($1.category, -$1.monthly) }) { item in
                 Button { editingItem = item } label: {
@@ -171,12 +177,12 @@ struct BudgetView: View {
                         VStack(alignment: .leading) {
                             Text(item.name).foregroundStyle(.primary)
                             Text("\(item.category) · \(item.amount.asCurrency) \(item.frequency.label.lowercased())"
-                                 + (item.whenPaid.map { " · \($0)" } ?? ""))
+                                 + (scheduleLabel(item).isEmpty ? "" : " · \(scheduleLabel(item))"))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                         VStack(alignment: .trailing) {
-                            Text((item.yearly / payFrequency.periodsPerYear).asCurrency).monospacedDigit().foregroundStyle(.primary)
+                            Text((item.yearly / s.checksPerYear).asCurrency).monospacedDigit().foregroundStyle(.primary)
                             Text("per check").font(.caption2).foregroundStyle(.secondary)
                         }
                     }
@@ -193,7 +199,7 @@ struct BudgetView: View {
                 }
                 .swipeActions {
                     Button("Delete", systemImage: "trash", role: .destructive) {
-                        store.updateBudget(id: budget.id) { $0.items.removeAll { $0.id == item.id } }
+                        store.deleteItem(id: item.id, in: budget.id)
                     }
                 }
             }
@@ -250,87 +256,6 @@ struct BudgetView: View {
                 .accessibilityElement(children: .combine)
             }
         }
-    }
-}
-
-/// "Which paycheck pays which bill", plus the extra-paycheck note. The payday is saved on the
-/// salary, so every budget built on it shares it.
-private struct PaycheckPlanSection: View {
-    @Environment(AppStore.self) private var store
-    let budget: Budget
-    let salary: SavedSalary
-    let netPerPaycheck: Double
-
-    private var payFrequency: Frequency { salary.inputs.payFrequency }
-    /// The salary's payday, rolled forward past today.
-    private var first: Date? {
-        CalendarDay.date(salary.inputs.nextPayday).map { nextPayday(anchor: $0, payFrequency: payFrequency) }
-    }
-
-    var body: some View {
-        Section {
-            DatePicker("Next payday", selection: Binding(
-                get: { first ?? Date() },
-                set: { date in
-                    var inputs = salary.inputs
-                    inputs.nextPayday = CalendarDay.iso(date)
-                    store.updateSalary(id: salary.id, inputs: inputs)
-                }
-            ), displayedComponents: .date)
-
-            if let first {
-                let plan = planPaychecks(items: budget.items, firstPayday: first, payFrequency: payFrequency)
-                ForEach(plan.paychecks) { p in
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text(p.payday.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())).fontWeight(.semibold)
-                            Spacer()
-                            Text("\((netPerPaycheck - p.billsTotal).asCurrency) left").monospacedDigit()
-                                .foregroundStyle(netPerPaycheck - p.billsTotal < 0 ? .red : .primary)
-                        }
-                        if p.bills.isEmpty {
-                            Text("No due bills").font(.caption).foregroundStyle(.secondary)
-                        }
-                        ForEach(p.bills) { bill in
-                            HStack {
-                                Text("\(bill.item.name) · " + (bill.item.dueDay != nil
-                                    ? "due \(bill.dueDate.formatted(.dateTime.month(.abbreviated).day()))"
-                                    : bill.item.whenPaid ?? ""))
-                                Spacer()
-                                Text(bill.item.amount.asCurrency).monospacedDigit()
-                            }
-                            .font(.caption)
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-                if !plan.uncovered.isEmpty {
-                    Text("Due before your next payday: " + plan.uncovered.map(\.item.name).joined(separator: ", ")
-                         + ". Pay these from money you already have.")
-                        .font(.footnote)
-                }
-                let extra = extraPaycheckMonths(firstPayday: first, payFrequency: payFrequency)
-                if !extra.isEmpty {
-                    Text("Extra paycheck months: "
-                         + extra.map { "\($0.month.formatted(.dateTime.month(.wide).year())) (\($0.paychecks))" }.joined(separator: ", ")
-                         + ". The per-paycheck figures spread monthly bills over all \(Int(payFrequency.periodsPerYear)) paychecks, so in a normal month they set aside a little less than the bills. The extra paycheck makes up the difference.")
-                        .font(.footnote)
-                }
-            }
-        } header: {
-            Text("Which paycheck pays which bill")
-        } footer: {
-            Text("Saved with \(salary.name), shared by all its budgets. Give monthly bills a due day or a paycheck to plan them here.")
-        }
-    }
-}
-
-extension BudgetItem {
-    /// "Due 1st", "2nd paycheck", or nil when not set.
-    var whenPaid: String? {
-        guard frequency == .monthly else { return nil }
-        if let dueDay { return "due \(ordinal(dueDay))" }
-        return paycheck.map(paycheckLabel)
     }
 }
 

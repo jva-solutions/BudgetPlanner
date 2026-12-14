@@ -1,0 +1,21 @@
+<h2 mat-dialog-title>{{ data.isPaid ? 'Payment' : 'Mark paid' }}</h2>
+
+<form (submit)="$event.preventDefault(); save()">
+    <mat-dialog-content class="flex flex-col gap-1">
+        <p class="mb-3">{{ data.title }}</p>
+        <mat-form-field>
+            <mat-label>Amount paid</mat-label>
+            <span matTextPrefix>$&nbsp;</span>
+            <input matInput cdkFocusInitial type="number" inputmode="decimal" step="0.01" [formField]="paymentForm.amount">
+        </mat-form-field>
+        <app-date-field class="mb-5" label="Paid on" [formField]="paymentForm.paidOn" />
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end">
+        @if (data.isPaid) {
+        <button matButton type="button" class="mr-auto" [mat-dialog-close]="'unpaid'">Mark not paid</button>
+        }
+        <button matButton type="button" [mat-dialog-close]="undefined">Cancel</button>
+        <button matButton="filled" type="submit" [disabled]="paymentForm().invalid()">Save</button>
+    </mat-dialog-actions>
+</form>
